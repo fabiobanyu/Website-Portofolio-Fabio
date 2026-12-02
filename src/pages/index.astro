@@ -1,20 +1,88 @@
 ---
-import Layout from '../layouts/Layout.astro';
-import Navbar from '../components/Navbar.astro';
-import Hero from '../components/Hero.astro';
-import Statistik from '../components/Statistik.astro';
-import About_Me from '../components/About_Me.astro';
-import Portfolio from '../components/Portfolio.astro';
-import Footer from '../components/Footer.astro';
+import { projectCards, archiveCards, repoLinks } from '../data/portfolio.mjs';
 ---
-
-<Layout>
-  <Navbar />
-  <main>
-    <Hero />
-    <Statistik />
-    <About_Me />
-    <Portfolio />
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf9f5" />
+  <title>Fabio Banyu Cyto — Portofolio Sains Data</title>
+  <meta name="description" content="Proyek sains data, riset bioakustik, pengalaman, dan arsip sertifikat Fabio Banyu Cyto, mahasiswa Institut Teknologi Sumatera." />
+  <link rel="icon" href="/folio/mark.ico" />
+  <link rel="stylesheet" href="/folio/site.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Lewati ke konten</a>
+  <div class="loader" id="introLoader" hidden><b aria-hidden="true">fbc.</b><i></i><button class="skipIntro" type="button">Lewati intro</button></div>
+  <script is:inline>
+    const intro=document.getElementById('introLoader');
+    let firstVisit=true;
+    try {firstVisit=!sessionStorage.getItem('folio-intro');sessionStorage.setItem('folio-intro','1');} catch {}
+    if (firstVisit && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      intro.hidden=false;
+      intro.querySelector('button').addEventListener('click',()=>{intro.hidden=true;});
+      setTimeout(()=>{intro.hidden=true;},1000);
+    }
+  </script>
+  <header class="top"><div class="wrap bar">
+    <a class="brand" href="#hero" aria-label="Fabio Banyu Cyto, beranda"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>fabio cyto.</a>
+    <nav class="menu" id="menu" aria-label="Navigasi utama"><a href="#portfolio">Karya</a><a href="#about">Profil</a><a href="#arsip">Arsip</a></nav>
+    <button class="menuButton" id="menuButton" type="button" aria-controls="menu" aria-expanded="false">Menu</button>
+    <a class="pill contactBtn" href="#contact">Kontak</a>
+  </div></header>
+  <main id="main">
+    <div class="wrap" id="hero">
+      <section class="hero" aria-labelledby="name">
+        <div>
+          <p class="eyebrow">Portofolio pribadi</p>
+          <h1 id="name">Fabio<span>Banyu Cyto<em>.</em></span></h1>
+          <p class="intro">Saya mahasiswa Sains Data di Institut Teknologi Sumatera. Saya membuat model untuk membaca gambar, suara, dan pola perilaku, lalu membawanya ke aplikasi web.</p>
+          <div class="actions"><a class="pill" href="#portfolio">Jelajahi karya</a><a class="flat" href="/Fabio_Banyu_Cyto_CV.pdf" download="Fabio_Banyu_Cyto_CV.pdf">Unduh CV</a></div>
+        </div>
+        <figure class="lab">
+          <img class="still" src="/folio/simpul.webp" alt="" fetchpriority="high" />
+          <canvas id="sculpture" role="img" tabindex="0" aria-label="Patung matematis biru. Seret atau tekan tombol panah kiri dan kanan untuk memutar.">Patung matematis tiga dimensi.</canvas>
+          <figcaption><span class="cap">Studi bentuk / interaktif</span><span class="cross" aria-hidden="true">+</span></figcaption>
+          <div class="labfoot"><span class="hint">Geser untuk memutar</span><div class="labSwitch" aria-label="Pilih bentuk"><button type="button" data-form="simpul" aria-pressed="true">Simpul</button><button type="button" data-form="orbit" aria-pressed="false">Orbit</button></div></div>
+        </figure>
+      </section>
+      <div class="locbar"><span class="cap geo">Bandar Lampung, ID</span><span class="clock" id="localTime">Waktu Indonesia Barat</span></div>
+    </div>
+    <section class="wrap section" id="portfolio" aria-labelledby="projectsTitle">
+      <div class="headingRow"><h2 id="projectsTitle">Karya <i>pilihan.</i></h2><a class="sectionLink" href="#proyekLain">Indeks proyek</a></div>
+      <div class="projectGrid"><Fragment set:html={projectCards} /></div>
+      <details class="repoList" id="proyekLain"><summary>Proyek lainnya di GitHub</summary><ul><Fragment set:html={repoLinks} /></ul><a class="sectionLink" href="https://github.com/fabiobanyu?tab=repositories" target="_blank" rel="noopener noreferrer">Semua repositori Fabio di GitHub</a></details>
+    </section>
+    <div class="profileBand"><section class="wrap section profile" id="about" aria-labelledby="profileTitle">
+      <figure class="portrait"><img src="/folio/portrait-1.webp" id="portrait" alt="Fabio berbicara dalam kegiatan kampus" loading="lazy" /><figcaption class="portraitTools"><span class="cap">Fabio Banyu Cyto</span><span class="dots" aria-label="Pilihan foto">
+        <button type="button" aria-label="Foto kegiatan kampus" data-photo="/folio/portrait-1.webp" data-alt="Fabio berbicara dalam kegiatan kampus" aria-pressed="true"></button>
+        <button type="button" aria-label="Foto di kampus" data-photo="/folio/portrait-2.webp" data-alt="Fabio di lingkungan kampus ITERA" aria-pressed="false"></button>
+        <button type="button" aria-label="Foto potret Fabio" data-photo="/folio/portrait-3.webp" data-alt="Potret Fabio mengenakan kemeja putih" aria-pressed="false"></button>
+      </span></figcaption></figure>
+      <div class="profileText"><p class="eyebrow">Profil</p><h2 id="profileTitle">Di balik <i>karya.</i></h2>
+        <p>Saya Fabio, berasal dari Bandar Lampung. Saat kerja praktik di BRIN, saya menghubungkan model pengenal daun Hoya dengan aplikasi yang bisa dicoba langsung oleh pengguna.</p>
+        <p>Di kampus, saya mengajar praktikum dan aktif di HMSD Adyatama. Untuk tugas akhir, saya meneliti bagaimana suara burung tetap bisa ditemukan ketika rekamannya bercampur dengan derau lingkungan.</p>
+        <div class="skills" aria-label="Teknologi yang digunakan"><span>Python</span><span>R</span><span>Jupyter</span><span>PyTorch</span><span>HTML / CSS</span><span>JavaScript</span><span>React / TypeScript</span><span>Node.js</span></div>
+      </div>
+      <aside class="history" aria-label="Pendidikan dan pengalaman"><div class="timeline"><span class="meta">2023 – sekarang</span><b>Institut Teknologi Sumatera</b><p>S1 Sains Data</p></div><div class="timeline"><span class="meta">Juni – Agustus 2026</span><b>Kerja praktik di BRIN</b><p>Riset tanaman Hoya · Bandung</p></div><div class="timeline"><span class="meta">2026</span><b>HMSD Adyatama ITERA</b><p>Departemen Akademik dan Keprofesian</p></div>
+      <details class="education"><summary>Pendidikan sebelumnya</summary><ul><li>SMA Darul Fattah · 2020–2023, Takhosus Bahasa Inggris</li><li>SMP Global Madani · 2017–2020</li><li>SD Global Madani · 2011–2017</li></ul></details></aside>
+    </section></div>
+    <section class="wrap section" id="arsip" aria-labelledby="archiveTitle">
+      <div class="headingRow"><h2 id="archiveTitle">Sertifikat <i>&amp; kegiatan.</i></h2></div>
+      <div class="archiveTools"><div class="filters" aria-label="Filter arsip"><button type="button" data-filter="Semua" aria-pressed="true">Semua</button><button type="button" data-filter="Akademik" aria-pressed="false">Akademik</button><button type="button" data-filter="Kegiatan" aria-pressed="false">Kegiatan</button></div>
+      <label class="search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Cari di arsip…" aria-label="Cari judul atau penyelenggara" id="searchArchive" /></label></div>
+      <div class="archiveGrid"><Fragment set:html={archiveCards} /></div>
+      <p class="empty" id="empty" hidden>Belum ada entri yang cocok. Coba kata kunci atau kategori lain.</p>
+      <div class="archiveFoot"><p class="small" id="archiveCount" aria-live="polite"></p><button class="flat" id="showMore" type="button" hidden>Tampilkan lainnya</button></div>
+    </section>
   </main>
-  <Footer />
-</Layout>
+  <footer id="contact" class="contact"><div class="wrap"><p class="eyebrow">Kontak</p><div class="endTop"><div><h2>Mari <i>berkolaborasi.</i></h2><a class="email" href="mailto:fabiocyto74@gmail.com">fabiocyto74@gmail.com</a></div><div class="social">
+    <a href="https://github.com/fabiobanyu">GitHub</a><a href="https://linkedin.com/in/fabio-banyu-cyto">LinkedIn</a><a href="https://wa.me/6285769715375">WhatsApp</a><a href="https://www.instagram.com/biyokcb/">Instagram</a><a href="https://www.youtube.com/@fbc_maestro">YouTube</a><a href="https://www.facebook.com/share/1GmLqfFpiS/">Facebook</a></div></div>
+    <div class="endBottom"><span class="cap">© 2026 Fabio Banyu Cyto</span><a href="#hero">Kembali ke atas</a></div>
+  </div></footer>
+  <dialog id="viewer" aria-labelledby="viewerTitle"><div class="dialogBar"><span id="viewerLabel" class="cap"></span><button class="x" type="button" aria-label="Tutup detail">×</button></div><img class="dialogArt" id="viewerImage" alt="" /><div class="dialogCopy"><h2 id="viewerTitle"></h2><p id="viewerDescription"></p><a id="viewerLink" class="sectionLink" target="_blank" rel="noopener noreferrer">Lihat repositori di GitHub</a></div></dialog>
+  <script is:inline src="/folio/site.js" defer></script>
+  <script is:inline src="/folio/sculpture.js" defer></script>
+</body>
+</html>
