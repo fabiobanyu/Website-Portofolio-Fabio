@@ -204,8 +204,15 @@ a, button, input, textarea {
 }
 
 /* =========================================================
-   INTERACTIVE INTRO LOADER (ACOUSTIC HALO & DATA CONSTELLATION)
+   INTERACTIVE INTRO LOADER (100% OPAQUE, ZERO SEE-THROUGH)
    ========================================================= */
+html.is-booting .site-header,
+html.is-booting main,
+html.is-booting footer,
+html.is-booting .bg-mode-dock {
+  visibility: hidden;
+}
+
 .boot-loader {
   position: fixed;
   inset: 0;
@@ -213,21 +220,29 @@ a, button, input, textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  background:
-    radial-gradient(circle at 50% 42%, rgba(23, 44, 82, 0.92) 0%, rgba(8, 14, 27, 0.98) 62%, #050912 100%);
+  background-color: #060b16;
+  background-image: radial-gradient(circle at 50% 42%, #132546 0%, #080f1e 62%, #050912 100%);
   color: #f8fafc;
-  clip-path: circle(150% at 50% 46%);
+  opacity: 1;
+  visibility: visible;
+  clip-path: circle(78% at 50% 50%);
   transition:
-    clip-path 0.72s cubic-bezier(0.65, 0, 0.35, 1),
-    opacity 0.52s ease,
-    visibility 0.72s;
+    clip-path 0.66s cubic-bezier(0.65, 0, 0.35, 1),
+    visibility 0s linear 0s;
 }
 
 .boot-loader.is-hidden {
   clip-path: circle(0% at 50% 44%);
-  opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  transition:
+    clip-path 0.66s cubic-bezier(0.65, 0, 0.35, 1),
+    visibility 0s linear 0.66s;
+}
+
+.boot-loader.is-hidden .boot-core {
+  opacity: 0;
+  transform: scale(0.92);
 }
 
 #loaderCanvas {
@@ -246,6 +261,7 @@ a, button, input, textarea {
   text-align: center;
   padding: 24px 20px;
   width: min(410px, 92vw);
+  transition: opacity 0.24s ease, transform 0.28s ease;
 }
 
 .boot-emblem-stage {

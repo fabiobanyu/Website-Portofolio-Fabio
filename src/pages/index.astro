@@ -25,7 +25,7 @@ const clientPayload = JSON.stringify({
 ---
 
 <!doctype html>
-<html lang="id" data-theme="dark">
+<html lang="id" data-theme="dark" class="is-booting">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -43,8 +43,10 @@ const clientPayload = JSON.stringify({
         if (saved === 'light' || saved === 'dark') {
           document.documentElement.setAttribute('data-theme', saved);
         }
+        setTimeout(() => document.documentElement.classList.remove('is-booting'), 4200);
       } catch {}
     </script>
+    <noscript><style>html.is-booting .site-header,html.is-booting main,html.is-booting footer,html.is-booting .bg-mode-dock{visibility:visible!important}.boot-loader{display:none!important}</style></noscript>
   </head>
   <body>
     <a class="skip-link" href="#mainContent">Lewati ke konten utama</a>

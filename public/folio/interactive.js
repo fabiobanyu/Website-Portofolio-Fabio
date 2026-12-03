@@ -534,18 +534,23 @@
     updateBootIndicators(100);
     loaderActive = false;
     cancelAnimationFrame(loaderAnimId);
+    root.classList.remove('is-booting');
     bootLoader.classList.add('is-hidden');
     document.body.style.overflow = '';
   }
 
   function startInteractiveLoader() {
-    if (!bootLoader) return;
+    if (!bootLoader) {
+      root.classList.remove('is-booting');
+      return;
+    }
 
     bootProgress = 0;
     loaderActive = true;
     loaderShockwaves.length = 0;
     loaderSparks.length = 0;
     updateBootIndicators(0);
+    root.classList.add('is-booting');
     bootLoader.classList.remove('is-hidden');
     document.body.style.overflow = 'hidden';
 
