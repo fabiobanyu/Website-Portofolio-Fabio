@@ -470,11 +470,15 @@
   }
 
   // =========================================================
-  // 5. INTERACTIVE INTRO LOADER
+  // 5. INTERACTIVE INTRO LOADER (ACOUSTIC HALO, CONSTELLATION & SHOCKWAVES)
   // =========================================================
   const bootLoader = document.getElementById('bootLoader');
   const loaderCanvas = document.getElementById('loaderCanvas');
   const bootBar = document.getElementById('bootMeterBar');
+  const bootPctText = document.getElementById('bootPctText');
+  const bootStageText = document.getElementById('bootStageText');
+  const bootEmblemStage = document.getElementById('bootEmblemStage');
+  const bootPills = document.querySelectorAll('.boot-pill');
   const bootEnterBtn = document.getElementById('bootEnterBtn');
   const bootEmblemBtn = document.getElementById('bootEmblemBtn');
   const replayBtns = document.querySelectorAll('[data-replay-intro]');
@@ -482,98 +486,286 @@
   let loaderAnimId = 0;
   let bootProgress = 0;
   let loaderActive = false;
+  const loaderShockwaves = [];
+  const loaderSparks = [];
+
+  function spawnLoaderBurst(x, y, strength = 1) {
+    loaderShockwaves.push({ x, y, r: 22, maxR: 220 * strength + 80, alpha: 0.85 });
+    const count = Math.round(14 * strength);
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + Math.random() * 0.35;
+      const spd = 1.8 + Math.random() * 4.2 * strength;
+      loaderSparks.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 1,
+        gold: i % 2 === 0,
+      });
+    }
+  }
+
+  function updateBootIndicators(pct) {
+    const rounded = Math.min(100, Math.round(pct));
+    if (bootBar) bootBar.style.width = `${pct.toFixed(1)}%`;
+    if (bootPctText) bootPctText.textContent = `${rounded}%`;
+    if (bootStageText) {
+      if (pct < 34) {
+        bootStageText.textContent = 'Menyiapkan ruang visual & gelombang suara...';
+      } else if (pct < 68) {
+        bootStageText.textContent = 'Memuat 19 proyek & riset Sains Data...';
+      } else if (pct < 96) {
+        bootStageText.textContent = 'Menyusun 31 sertifikat & rekam jejak...';
+      } else {
+        bootStageText.textContent = 'Portofolio siap ditampilkan';
+      }
+    }
+    bootPills.forEach((pill) => {
+      const step = Number(pill.getAttribute('data-boot-step') || '1');
+      const threshold = step === 1 ? 18 : step === 2 ? 50 : 80;
+      pill.classList.toggle('is-lit', pct >= threshold);
+    });
+  }
 
   function finishLoader() {
     if (!bootLoader || bootLoader.classList.contains('is-hidden')) return;
     bootProgress = 100;
-    if (bootBar) bootBar.style.width = '100%';
+    updateBootIndicators(100);
     loaderActive = false;
     cancelAnimationFrame(loaderAnimId);
     bootLoader.classList.add('is-hidden');
     document.body.style.overflow = '';
-    try {
-      sessionStorage.setItem('fbc-intro-seen', '1');
-    } catch {}
   }
 
-  function startInteractiveLoader(forceRun = false) {
+  function startInteractiveLoader() {
     if (!bootLoader) return;
-    let seen = false;
-    try {
-      seen = sessionStorage.getItem('fbc-intro-seen') === '1';
-    } catch {}
-
-    if (seen && !forceRun) {
-      bootLoader.classList.add('is-hidden');
-      return;
-    }
 
     bootProgress = 0;
     loaderActive = true;
+    loaderShockwaves.length = 0;
+    loaderSparks.length = 0;
+    updateBootIndicators(0);
     bootLoader.classList.remove('is-hidden');
     document.body.style.overflow = 'hidden';
 
     const ctx = loaderCanvas ? loaderCanvas.getContext('2d') : null;
-    let w = (loaderCanvas.width = window.innerWidth);
-    let h = (loaderCanvas.height = window.innerHeight);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    let w = window.innerWidth;
+    let h = window.innerHeight;
 
-    const particles = Array.from({ length: 46 }, (_, i) => ({
-      angle: (i / 46) * Math.PI * 2,
-      radius: 82 + Math.random() * Math.min(w, h) * 0.34,
-      speed: (0.003 + Math.random() * 0.0055) * (i % 2 === 0 ? 1 : -1),
-      size: 1.4 + Math.random() * 2,
+    const syncLoaderSize = () => {
+      if (!loaderCanvas) return;
+      w = window.innerWidth;
+      h = window.innerHeight;
+      loaderCanvas.width = Math.round(w * dpr);
+      loaderCanvas.height = Math.round(h * dpr);
+    };
+    syncLoaderSize();
+
+    const nodeTotal = w < 640 ? 34 : 54;
+    const particles = Array.from({ length: nodeTotal }, (_, i) => ({
+      angle: (i / nodeTotal) * Math.PI * 2,
+      radius: 95 + Math.random() * Math.min(w, h) * 0.38,
+      speed: (0.0028 + Math.random() * 0.0048) * (i % 2 === 0 ? 1 : -1),
+      size: 1.5 + (i % 3) * 0.85,
       gold: i % 3 !== 0,
       ox: 0,
       oy: 0,
+      x: w / 2,
+      y: h / 2,
     }));
 
-    const onResize = () => {
-      if (!loaderCanvas) return;
-      w = loaderCanvas.width = window.innerWidth;
-      h = loaderCanvas.height = window.innerHeight;
+    const onLoaderPointer = (e) => {
+      const pt = e.touches ? e.touches[0] : e;
+      if (!pt) return;
+      pointer.x = pt.clientX;
+      pointer.y = pt.clientY;
+      pointer.active = true;
+      pointer.boost = Math.min(1.4, pointer.boost + 0.08);
     };
-    window.addEventListener('resize', onResize, { passive: true });
+
+    const onLoaderTap = (e) => {
+      if (e.target && e.target.closest('#bootEnterBtn')) return;
+      const pt = e.changedTouches ? e.changedTouches[0] : e;
+      const tx = pt ? pt.clientX : w / 2;
+      const ty = pt ? pt.clientY : h / 2;
+      pointer.boost = 1.35;
+      spawnLoaderBurst(tx, ty, 0.95);
+    };
+
+    window.addEventListener('resize', syncLoaderSize, { passive: true });
+    bootLoader.addEventListener('touchmove', onLoaderPointer, { passive: true });
+    bootLoader.addEventListener('pointerdown', onLoaderTap, { passive: true });
+
+    const cleanupListeners = () => {
+      window.removeEventListener('resize', syncLoaderSize);
+      bootLoader.removeEventListener('touchmove', onLoaderPointer);
+      bootLoader.removeEventListener('pointerdown', onLoaderTap);
+    };
 
     let lastTime = performance.now();
     function tick(now) {
       if (!loaderActive) {
-        window.removeEventListener('resize', onResize);
+        cleanupListeners();
         return;
       }
-      const dt = Math.min(50, now - lastTime);
+      const dt = Math.min(48, now - lastTime);
       lastTime = now;
+      const t = now * 0.001;
 
-      bootProgress = Math.min(100, bootProgress + dt * 0.046);
-      if (bootBar) bootBar.style.width = `${bootProgress.toFixed(1)}%`;
+      // Smooth ~2.25s progression so all animations shine without delaying the user
+      bootProgress = Math.min(100, bootProgress + dt * 0.044);
+      updateBootIndicators(bootProgress);
 
       if (ctx) {
+        ctx.save();
+        ctx.scale(dpr, dpr);
         ctx.clearRect(0, 0, w, h);
-        const cx = w / 2;
-        const cy = h / 2 - 28;
-        pointer.boost *= 0.92;
 
+        let cx = w / 2;
+        let cy = h / 2 - 92;
+        if (bootEmblemStage) {
+          const r = bootEmblemStage.getBoundingClientRect();
+          if (r.width > 0) {
+            cx = r.left + r.width / 2;
+            cy = r.top + r.height / 2;
+          }
+        }
+
+        pointer.boost *= 0.94;
+
+        // 1. Gentle Background Acoustic Sine Ribbons
+        for (let wave = 0; wave < 2; wave++) {
+          ctx.beginPath();
+          const baseY = cy + (wave === 0 ? -18 : 22);
+          const amp = (14 + wave * 9) * (1 + pointer.boost * 0.55);
+          const freq = wave === 0 ? 0.0075 : 0.011;
+          for (let x = 0; x <= w; x += 14) {
+            const env = Math.sin((x / w) * Math.PI);
+            const y =
+              baseY +
+              Math.sin(x * freq + t * (2.4 + wave * 0.9)) * amp * env +
+              Math.cos(x * freq * 1.7 - t * 1.8) * (amp * 0.35) * env;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle =
+            wave === 0 ? 'rgba(226, 190, 90, 0.16)' : 'rgba(56, 189, 248, 0.15)';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+
+        // 2. Radial 60-Bar Bioacoustic Spectrum Halo Around Dragon Emblem
+        const bars = 60;
+        const innerR = 76;
+        const activeLimit = (bootProgress / 100) * bars;
+        for (let b = 0; b < bars; b++) {
+          const ang = (b / bars) * Math.PI * 2 - Math.PI / 2;
+          const waveVal =
+            Math.abs(Math.sin(b * 0.32 + t * 4.4)) * 0.65 +
+            Math.abs(Math.cos(b * 0.19 - t * 2.9)) * 0.35;
+          const isLit = b <= activeLimit;
+          const barLen = (isLit ? 8 + waveVal * 18 : 4 + waveVal * 6) + pointer.boost * 10;
+          const x1 = cx + Math.cos(ang) * innerR;
+          const y1 = cy + Math.sin(ang) * innerR;
+          const x2 = cx + Math.cos(ang) * (innerR + barLen);
+          const y2 = cy + Math.sin(ang) * (innerR + barLen);
+
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.strokeStyle = isLit
+            ? b % 3 === 0
+              ? 'rgba(56, 189, 248, 0.85)'
+              : 'rgba(239, 208, 118, 0.88)'
+            : 'rgba(148, 163, 184, 0.2)';
+          ctx.lineWidth = 2.1;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+
+        // 3. Orbiting Data Nodes + Interactive Constellation Web
         for (let i = 0; i < particles.length; i++) {
           const p = particles[i];
-          p.angle += p.speed + pointer.boost * 0.02;
+          p.angle += p.speed + pointer.boost * 0.015 * (i % 2 === 0 ? 1 : -1);
           const bx = cx + Math.cos(p.angle) * p.radius;
-          const by = cy + Math.sin(p.angle) * (p.radius * 0.72);
+          const by = cy + Math.sin(p.angle) * (p.radius * 0.74);
           const dx = bx - pointer.x;
           const dy = by - pointer.y;
           const dist = Math.hypot(dx, dy) || 1;
-          const push = dist < 145 ? ((145 - dist) / 145) * 30 : 0;
-          p.ox += ((dx / dist) * push - p.ox) * 0.11;
-          p.oy += ((dy / dist) * push - p.oy) * 0.11;
+          const push = pointer.active && dist < 150 ? ((150 - dist) / 150) * 32 : 0;
+          p.ox += ((dx / dist) * push - p.ox) * 0.12;
+          p.oy += ((dy / dist) * push - p.oy) * 0.12;
+          p.x = bx + p.ox;
+          p.y = by + p.oy;
+        }
 
+        const linkDist = w < 640 ? 78 : 98;
+        ctx.lineWidth = 0.9;
+        for (let i = 0; i < particles.length; i++) {
+          const a = particles[i];
+          for (let j = i + 1; j < particles.length; j++) {
+            const b = particles[j];
+            const d = Math.hypot(a.x - b.x, a.y - b.y);
+            if (d < linkDist) {
+              const alpha = (1 - d / linkDist) * 0.24;
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.strokeStyle = a.gold
+                ? `rgba(226, 190, 90, ${alpha.toFixed(3)})`
+                : `rgba(56, 189, 248, ${alpha.toFixed(3)})`;
+              ctx.stroke();
+            }
+          }
           ctx.beginPath();
-          ctx.arc(bx + p.ox, by + p.oy, p.size, 0, Math.PI * 2);
-          ctx.fillStyle = p.gold ? 'rgba(226, 190, 90, 0.78)' : 'rgba(56, 189, 248, 0.72)';
+          ctx.arc(a.x, a.y, a.size, 0, Math.PI * 2);
+          ctx.fillStyle = a.gold ? 'rgba(239, 208, 118, 0.85)' : 'rgba(56, 189, 248, 0.82)';
           ctx.fill();
         }
+
+        // 4. Interactive Click / Tap Shockwaves & Sparks
+        for (let i = loaderShockwaves.length - 1; i >= 0; i--) {
+          const sw = loaderShockwaves[i];
+          sw.r += 5.2;
+          sw.alpha *= 0.93;
+          if (sw.alpha < 0.03 || sw.r > sw.maxR) {
+            loaderShockwaves.splice(i, 1);
+            continue;
+          }
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(226, 190, 90, ${sw.alpha.toFixed(3)})`;
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        }
+
+        for (let i = loaderSparks.length - 1; i >= 0; i--) {
+          const sp = loaderSparks[i];
+          sp.x += sp.vx;
+          sp.y += sp.vy;
+          sp.vx *= 0.96;
+          sp.vy *= 0.96;
+          sp.life -= 0.032;
+          if (sp.life <= 0) {
+            loaderSparks.splice(i, 1);
+            continue;
+          }
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, 2.1 * sp.life, 0, Math.PI * 2);
+          ctx.fillStyle = sp.gold
+            ? `rgba(239, 208, 118, ${sp.life.toFixed(2)})`
+            : `rgba(56, 189, 248, ${sp.life.toFixed(2)})`;
+          ctx.fill();
+        }
+
+        ctx.restore();
       }
 
       if (bootProgress >= 100) {
-        window.removeEventListener('resize', onResize);
-        setTimeout(finishLoader, 160);
+        cleanupListeners();
+        setTimeout(finishLoader, 180);
         return;
       }
       loaderAnimId = requestAnimationFrame(tick);
@@ -583,14 +775,18 @@
   }
 
   bootEnterBtn?.addEventListener('click', finishLoader);
-  bootEmblemBtn?.addEventListener('click', () => {
-    pointer.boost = 1.2;
-    bootProgress = Math.min(100, bootProgress + 42);
-    if (bootProgress >= 99) finishLoader();
+  bootEmblemBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const rect = bootEmblemBtn.getBoundingClientRect();
+    spawnLoaderBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 1.25);
+    pointer.boost = 1.5;
+    bootProgress = Math.min(100, bootProgress + 36);
+    updateBootIndicators(bootProgress);
+    if (bootProgress >= 99) setTimeout(finishLoader, 120);
   });
-  replayBtns.forEach((btn) => btn.addEventListener('click', () => startInteractiveLoader(true)));
+  replayBtns.forEach((btn) => btn.addEventListener('click', () => startInteractiveLoader()));
 
-  startInteractiveLoader(false);
+  startInteractiveLoader();
 
   // =========================================================
   // 6. NAVBAR SLIDING GLIDER + REPEATABLE ANIMATIONS ON EVERY CLICK
@@ -624,22 +820,43 @@
   window.addEventListener('resize', syncNavGlider, { passive: true });
   setTimeout(syncNavGlider, 60);
 
-  const revealContainers = document.querySelectorAll('.section-block > .container');
+  const revealContainers = Array.from(document.querySelectorAll('.section-block > .container'));
   revealContainers.forEach((el) => el.classList.add('reveal-block'));
 
-  const revealObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-        } else {
-          entry.target.classList.remove('is-visible');
-        }
-      });
-    },
-    { threshold: 0.06 }
-  );
-  revealContainers.forEach((el) => revealObserver.observe(el));
+  function checkImmediateReveal() {
+    const triggerBottom = window.innerHeight + (window.innerWidth <= 820 ? 150 : 60);
+    revealContainers.forEach((el) => {
+      if (el.classList.contains('is-visible')) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.top <= triggerBottom && rect.bottom >= -80) {
+        el.classList.add('is-visible');
+      }
+    });
+  }
+
+  if ('IntersectionObserver' in window) {
+    const isMobileView = window.innerWidth <= 820;
+    const revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      },
+      {
+        threshold: 0,
+        rootMargin: isMobileView ? '80px 0px 160px 0px' : '40px 0px 70px 0px',
+      }
+    );
+    revealContainers.forEach((el) => revealObserver.observe(el));
+  } else {
+    revealContainers.forEach((el) => el.classList.add('is-visible'));
+  }
+
+  checkImmediateReveal();
+  window.addEventListener('scroll', checkImmediateReveal, { passive: true });
 
   function replaySectionAnimation(sectionId) {
     const sec = document.getElementById(sectionId);
@@ -769,8 +986,11 @@
   const nextBtn = document.getElementById('portraitNext');
   const captions = [
     'Sambutan pada forum organisasi di ITERA',
+    'Kerja Praktik & riset kolaborasi di BRIN',
+    'Kegiatan magang & kepemimpinan akademik',
+    'Sambutan pada kegiatan kemahasiswaan ITERA',
     'Kegiatan lapangan HMSD Adyatama ITERA',
-    'Kegiatan kemahasiswaan di lingkungan ITERA',
+    'Pengurus HMSD Adyatama di kampus ITERA',
   ];
   let slideIdx = 0;
 

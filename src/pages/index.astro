@@ -72,25 +72,46 @@ const clientPayload = JSON.stringify({
     <div class="boot-loader" id="bootLoader" role="dialog" aria-modal="true" aria-label="Pembuka portofolio Fabio Banyu Cyto">
       <canvas id="loaderCanvas" aria-hidden="true"></canvas>
       <div class="boot-core">
-        <button
-          type="button"
-          class="boot-emblem-btn"
-          id="bootEmblemBtn"
-          aria-label="Klik logo untuk masuk lebih cepat"
-          title="Klik logo untuk mempercepat"
-        >
-          <span class="boot-ring"></span>
-          <img src="/folio/dragon-crest.webp" alt="Logo Fabio Banyu Cyto" />
-        </button>
+        <div class="boot-emblem-stage" id="bootEmblemStage">
+          <span class="boot-orbit-outer" aria-hidden="true"></span>
+          <span class="boot-orbit-dashed" aria-hidden="true"></span>
+          <button
+            type="button"
+            class="boot-emblem-btn"
+            id="bootEmblemBtn"
+            aria-label="Ketuk logo untuk memancarkan gelombang dan mempercepat"
+            title="Ketuk logo untuk mempercepat"
+          >
+            <span class="boot-ring" aria-hidden="true"></span>
+            <img src="/folio/dragon-crest.webp" alt="Logo Fabio Banyu Cyto" />
+          </button>
+        </div>
 
         <div class="boot-title">Fabio Banyu Cyto</div>
         <div class="boot-sub">Portofolio Sains Data & Pengembangan Web</div>
+
+        <div class="boot-pills" aria-hidden="true">
+          <span class="boot-pill" data-boot-step="1">Sains Data ITERA</span>
+          <span class="boot-pill" data-boot-step="2">19 Proyek</span>
+          <span class="boot-pill" data-boot-step="3">31 Sertifikat</span>
+        </div>
+
+        <div class="boot-status-row" aria-live="polite">
+          <span class="boot-stage-text" id="bootStageText">Menyiapkan visual & gelombang suara...</span>
+          <span class="boot-pct" id="bootPctText">0%</span>
+        </div>
 
         <div class="boot-meter" aria-hidden="true">
           <div class="boot-meter-bar" id="bootMeterBar"></div>
         </div>
 
-        <button type="button" class="boot-enter-btn" id="bootEnterBtn">Masuk ke Portofolio</button>
+        <button type="button" class="boot-enter-btn" id="bootEnterBtn">
+          <span>Masuk ke Portofolio</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
       </div>
     </div>
 
@@ -219,24 +240,45 @@ const clientPayload = JSON.stringify({
             </div>
           </div>
 
-          <!-- INTERACTIVE PORTRAIT GALLERY -->
+          <!-- INTERACTIVE PORTRAIT GALLERY (6 PHOTOS) -->
           <div class="hero-portrait-wrap">
             <div class="portrait-card-shell">
               <div class="portrait-deck" id="portraitDeck">
                 <img
                   src="/folio/portrait-1.webp"
-                  alt="Fabio Banyu Cyto berbicara menggunakan mikrofon pada forum akademik ITERA"
+                  alt="Fabio Banyu Cyto berbicara menggunakan mikrofon pada forum organisasi di ITERA"
                   class="portrait-slide is-active"
+                  decoding="async"
                 />
                 <img
                   src="/folio/portrait-2.webp"
-                  alt="Fabio Banyu Cyto dalam kegiatan lapangan HMSD Adyatama ITERA"
+                  alt="Fabio Banyu Cyto saat menjalani Kerja Praktik dan riset kolaborasi di BRIN"
                   class="portrait-slide"
+                  decoding="async"
                 />
                 <img
                   src="/folio/portrait-3.webp"
+                  alt="Fabio Banyu Cyto dalam kegiatan magang dan kepemimpinan akademik"
+                  class="portrait-slide"
+                  decoding="async"
+                />
+                <img
+                  src="/folio/portrait-4.webp"
                   alt="Fabio Banyu Cyto menyampaikan sambutan pada kegiatan kemahasiswaan ITERA"
                   class="portrait-slide"
+                  decoding="async"
+                />
+                <img
+                  src="/folio/portrait-5.webp"
+                  alt="Fabio Banyu Cyto dalam kegiatan lapangan HMSD Adyatama ITERA"
+                  class="portrait-slide"
+                  decoding="async"
+                />
+                <img
+                  src="/folio/portrait-6.webp"
+                  alt="Fabio Banyu Cyto mengenakan kemeja HMSD Adyatama di lingkungan kampus ITERA"
+                  class="portrait-slide"
+                  decoding="async"
                 />
 
                 <button type="button" class="portrait-nav-arrow prev" id="portraitPrev" aria-label="Foto sebelumnya">
@@ -259,6 +301,9 @@ const clientPayload = JSON.stringify({
                     <button type="button" class="portrait-dot is-active" aria-label="Foto 1"></button>
                     <button type="button" class="portrait-dot" aria-label="Foto 2"></button>
                     <button type="button" class="portrait-dot" aria-label="Foto 3"></button>
+                    <button type="button" class="portrait-dot" aria-label="Foto 4"></button>
+                    <button type="button" class="portrait-dot" aria-label="Foto 5"></button>
+                    <button type="button" class="portrait-dot" aria-label="Foto 6"></button>
                   </div>
                 </div>
               </div>
