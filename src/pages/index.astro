@@ -1,88 +1,914 @@
 ---
-import { projectCards, archiveCards, repoLinks } from '../data/portfolio.mjs';
+import '../styles/portfolio.css';
+import { profileData, projectsData, certificatesData } from '../data/portfolioData';
+import { getTechLogo } from '../data/techLogos';
+
+const projectCategories = [
+  { label: 'Semua', count: projectsData.length },
+  { label: 'Machine Learning & AI', count: projectsData.filter((p) => p.category === 'Machine Learning & AI').length },
+  { label: 'Data Science & Statistik', count: projectsData.filter((p) => p.category === 'Data Science & Statistik').length },
+  { label: 'Big Data & Simulasi', count: projectsData.filter((p) => p.category === 'Big Data & Simulasi').length },
+  { label: 'Web & Dashboard', count: projectsData.filter((p) => p.category === 'Web & Dashboard').length },
+];
+
+const certCategories = [
+  { label: 'Semua', count: certificatesData.length },
+  { label: 'Akademik & Kompetisi', count: certificatesData.filter((c) => c.category === 'Akademik & Kompetisi').length },
+  { label: 'Organisasi & Kepemimpinan', count: certificatesData.filter((c) => c.category === 'Organisasi & Kepemimpinan').length },
+  { label: 'Sertifikat Asli', count: certificatesData.filter((c) => c.isRealScan).length },
+];
+
+const clientPayload = JSON.stringify({
+  projects: projectsData,
+  certificates: certificatesData,
+});
 ---
+
 <!doctype html>
-<html lang="id">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#faf9f5" />
-  <title>Fabio Banyu Cyto — Portofolio Sains Data</title>
-  <meta name="description" content="Proyek sains data, riset bioakustik, pengalaman, dan arsip sertifikat Fabio Banyu Cyto, mahasiswa Institut Teknologi Sumatera." />
-  <link rel="icon" href="/folio/mark.ico" />
-  <link rel="stylesheet" href="/folio/site.css" />
-</head>
-<body>
-  <a class="skip" href="#main">Lewati ke konten</a>
-  <div class="loader" id="introLoader" hidden><b aria-hidden="true">fbc.</b><i></i><button class="skipIntro" type="button">Lewati intro</button></div>
-  <script is:inline>
-    const intro=document.getElementById('introLoader');
-    let firstVisit=true;
-    try {firstVisit=!sessionStorage.getItem('folio-intro');sessionStorage.setItem('folio-intro','1');} catch {}
-    if (firstVisit && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      intro.hidden=false;
-      intro.querySelector('button').addEventListener('click',()=>{intro.hidden=true;});
-      setTimeout(()=>{intro.hidden=true;},1000);
-    }
-  </script>
-  <header class="top"><div class="wrap bar">
-    <a class="brand" href="#hero" aria-label="Fabio Banyu Cyto, beranda"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>fabio cyto.</a>
-    <nav class="menu" id="menu" aria-label="Navigasi utama"><a href="#portfolio">Karya</a><a href="#about">Profil</a><a href="#arsip">Arsip</a></nav>
-    <button class="menuButton" id="menuButton" type="button" aria-controls="menu" aria-expanded="false">Menu</button>
-    <a class="pill contactBtn" href="#contact">Kontak</a>
-  </div></header>
-  <main id="main">
-    <div class="wrap" id="hero">
-      <section class="hero" aria-labelledby="name">
-        <div>
-          <p class="eyebrow">Portofolio pribadi</p>
-          <h1 id="name">Fabio<span>Banyu Cyto<em>.</em></span></h1>
-          <p class="intro">Saya mahasiswa Sains Data di Institut Teknologi Sumatera. Saya membuat model untuk membaca gambar, suara, dan pola perilaku, lalu membawanya ke aplikasi web.</p>
-          <div class="actions"><a class="pill" href="#portfolio">Jelajahi karya</a><a class="flat" href="/Fabio_Banyu_Cyto_CV.pdf" download="Fabio_Banyu_Cyto_CV.pdf">Unduh CV</a></div>
-        </div>
-        <figure class="lab">
-          <img class="still" src="/folio/simpul.webp" alt="" fetchpriority="high" />
-          <canvas id="sculpture" role="img" tabindex="0" aria-label="Patung matematis biru. Seret atau tekan tombol panah kiri dan kanan untuk memutar.">Patung matematis tiga dimensi.</canvas>
-          <figcaption><span class="cap">Studi bentuk / interaktif</span><span class="cross" aria-hidden="true">+</span></figcaption>
-          <div class="labfoot"><span class="hint">Geser untuk memutar</span><div class="labSwitch" aria-label="Pilih bentuk"><button type="button" data-form="simpul" aria-pressed="true">Simpul</button><button type="button" data-form="orbit" aria-pressed="false">Orbit</button></div></div>
-        </figure>
-      </section>
-      <div class="locbar"><span class="cap geo">Bandar Lampung, ID</span><span class="clock" id="localTime">Waktu Indonesia Barat</span></div>
+<html lang="id" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080d18" />
+    <title>Fabio Banyu Cyto | Portofolio Sains Data & Pengembangan Web</title>
+    <meta
+      name="description"
+      content="Portofolio resmi Fabio Banyu Cyto, mahasiswa S1 Sains Data Institut Teknologi Sumatera (ITERA)."
+    />
+    <meta name="author" content="Fabio Banyu Cyto" />
+    <link rel="icon" type="image/png" href="/folio/favicon.png" />
+    <script is:inline>
+      try {
+        const saved = localStorage.getItem('fbc-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#mainContent">Lewati ke konten utama</a>
+    <div class="ambient-backdrop" aria-hidden="true"></div>
+    <canvas id="interactiveBgCanvas" class="interactive-bg-canvas" aria-hidden="true"></canvas>
+
+    <!-- FLOATING BACKGROUND INTERACTION MODE SWITCHER -->
+    <div class="bg-mode-dock" role="group" aria-label="Mode latar belakang interaktif">
+      <span class="bg-dock-dot" aria-hidden="true"></span>
+      <button type="button" class="bg-mode-btn is-active" data-bg-mode="hybrid" title="Gabungan gelombang suara dan jaringan data">
+        Suara & Data
+      </button>
+      <button type="button" class="bg-mode-btn" data-bg-mode="sound" title="Gelombang frekuensi suara interaktif">
+        Suara
+      </button>
+      <button type="button" class="bg-mode-btn" data-bg-mode="network" title="Jaringan titik data & sinyal">
+        Jaringan
+      </button>
+      <button type="button" class="bg-mode-btn" data-bg-mode="cluster" title="Klaster data interaktif (klik layar untuk tambah titik)">
+        Klaster
+      </button>
     </div>
-    <section class="wrap section" id="portfolio" aria-labelledby="projectsTitle">
-      <div class="headingRow"><h2 id="projectsTitle">Karya <i>pilihan.</i></h2><a class="sectionLink" href="#proyekLain">Indeks proyek</a></div>
-      <div class="projectGrid"><Fragment set:html={projectCards} /></div>
-      <details class="repoList" id="proyekLain"><summary>Proyek lainnya di GitHub</summary><ul><Fragment set:html={repoLinks} /></ul><a class="sectionLink" href="https://github.com/fabiobanyu?tab=repositories" target="_blank" rel="noopener noreferrer">Semua repositori Fabio di GitHub</a></details>
-    </section>
-    <div class="profileBand"><section class="wrap section profile" id="about" aria-labelledby="profileTitle">
-      <figure class="portrait"><img src="/folio/portrait-1.webp" id="portrait" alt="Fabio berbicara dalam kegiatan kampus" loading="lazy" /><figcaption class="portraitTools"><span class="cap">Fabio Banyu Cyto</span><span class="dots" aria-label="Pilihan foto">
-        <button type="button" aria-label="Foto kegiatan kampus" data-photo="/folio/portrait-1.webp" data-alt="Fabio berbicara dalam kegiatan kampus" aria-pressed="true"></button>
-        <button type="button" aria-label="Foto di kampus" data-photo="/folio/portrait-2.webp" data-alt="Fabio di lingkungan kampus ITERA" aria-pressed="false"></button>
-        <button type="button" aria-label="Foto potret Fabio" data-photo="/folio/portrait-3.webp" data-alt="Potret Fabio mengenakan kemeja putih" aria-pressed="false"></button>
-      </span></figcaption></figure>
-      <div class="profileText"><p class="eyebrow">Profil</p><h2 id="profileTitle">Di balik <i>karya.</i></h2>
-        <p>Saya Fabio, berasal dari Bandar Lampung. Saat kerja praktik di BRIN, saya menghubungkan model pengenal daun Hoya dengan aplikasi yang bisa dicoba langsung oleh pengguna.</p>
-        <p>Di kampus, saya mengajar praktikum dan aktif di HMSD Adyatama. Untuk tugas akhir, saya meneliti bagaimana suara burung tetap bisa ditemukan ketika rekamannya bercampur dengan derau lingkungan.</p>
-        <div class="skills" aria-label="Teknologi yang digunakan"><span>Python</span><span>R</span><span>Jupyter</span><span>PyTorch</span><span>HTML / CSS</span><span>JavaScript</span><span>React / TypeScript</span><span>Node.js</span></div>
+
+    <!-- INTERACTIVE OPENING LOADER -->
+    <div class="boot-loader" id="bootLoader" role="dialog" aria-modal="true" aria-label="Pembuka portofolio Fabio Banyu Cyto">
+      <canvas id="loaderCanvas" aria-hidden="true"></canvas>
+      <div class="boot-core">
+        <button
+          type="button"
+          class="boot-emblem-btn"
+          id="bootEmblemBtn"
+          aria-label="Klik logo untuk masuk lebih cepat"
+          title="Klik logo untuk mempercepat"
+        >
+          <span class="boot-ring"></span>
+          <img src="/folio/dragon-crest.webp" alt="Logo Fabio Banyu Cyto" />
+        </button>
+
+        <div class="boot-title">Fabio Banyu Cyto</div>
+        <div class="boot-sub">Portofolio Sains Data & Pengembangan Web</div>
+
+        <div class="boot-meter" aria-hidden="true">
+          <div class="boot-meter-bar" id="bootMeterBar"></div>
+        </div>
+
+        <button type="button" class="boot-enter-btn" id="bootEnterBtn">Masuk ke Portofolio</button>
       </div>
-      <aside class="history" aria-label="Pendidikan dan pengalaman"><div class="timeline"><span class="meta">2023 – sekarang</span><b>Institut Teknologi Sumatera</b><p>S1 Sains Data</p></div><div class="timeline"><span class="meta">Juni – Agustus 2026</span><b>Kerja praktik di BRIN</b><p>Riset tanaman Hoya · Bandung</p></div><div class="timeline"><span class="meta">2026</span><b>HMSD Adyatama ITERA</b><p>Departemen Akademik dan Keprofesian</p></div>
-      <details class="education"><summary>Pendidikan sebelumnya</summary><ul><li>SMA Darul Fattah · 2020–2023, Takhosus Bahasa Inggris</li><li>SMP Global Madani · 2017–2020</li><li>SD Global Madani · 2011–2017</li></ul></details></aside>
-    </section></div>
-    <section class="wrap section" id="arsip" aria-labelledby="archiveTitle">
-      <div class="headingRow"><h2 id="archiveTitle">Sertifikat <i>&amp; kegiatan.</i></h2></div>
-      <div class="archiveTools"><div class="filters" aria-label="Filter arsip"><button type="button" data-filter="Semua" aria-pressed="true">Semua</button><button type="button" data-filter="Akademik" aria-pressed="false">Akademik</button><button type="button" data-filter="Kegiatan" aria-pressed="false">Kegiatan</button></div>
-      <label class="search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Cari di arsip…" aria-label="Cari judul atau penyelenggara" id="searchArchive" /></label></div>
-      <div class="archiveGrid"><Fragment set:html={archiveCards} /></div>
-      <p class="empty" id="empty" hidden>Belum ada entri yang cocok. Coba kata kunci atau kategori lain.</p>
-      <div class="archiveFoot"><p class="small" id="archiveCount" aria-live="polite"></p><button class="flat" id="showMore" type="button" hidden>Tampilkan lainnya</button></div>
-    </section>
-  </main>
-  <footer id="contact" class="contact"><div class="wrap"><p class="eyebrow">Kontak</p><div class="endTop"><div><h2>Mari <i>berkolaborasi.</i></h2><a class="email" href="mailto:fabiocyto74@gmail.com">fabiocyto74@gmail.com</a></div><div class="social">
-    <a href="https://github.com/fabiobanyu">GitHub</a><a href="https://linkedin.com/in/fabio-banyu-cyto">LinkedIn</a><a href="https://wa.me/6285769715375">WhatsApp</a><a href="https://www.instagram.com/biyokcb/">Instagram</a><a href="https://www.youtube.com/@fbc_maestro">YouTube</a><a href="https://www.facebook.com/share/1GmLqfFpiS/">Facebook</a></div></div>
-    <div class="endBottom"><span class="cap">© 2026 Fabio Banyu Cyto</span><a href="#hero">Kembali ke atas</a></div>
-  </div></footer>
-  <dialog id="viewer" aria-labelledby="viewerTitle"><div class="dialogBar"><span id="viewerLabel" class="cap"></span><button class="x" type="button" aria-label="Tutup detail">×</button></div><img class="dialogArt" id="viewerImage" alt="" /><div class="dialogCopy"><h2 id="viewerTitle"></h2><p id="viewerDescription"></p><a id="viewerLink" class="sectionLink" target="_blank" rel="noopener noreferrer">Lihat repositori di GitHub</a></div></dialog>
-  <script is:inline src="/folio/site.js" defer></script>
-  <script is:inline src="/folio/sculpture.js" defer></script>
-</body>
+    </div>
+
+    <!-- NAVBAR WITH SLIDING GLIDER -->
+    <header class="site-header">
+      <div class="nav-shell">
+        <a href="#hero" class="brand-link" data-nav-jump="hero" aria-label="Beranda Fabio Banyu Cyto">
+          <span class="brand-crest">
+            <img src="/folio/dragon-crest.webp" alt="Logo Fabio Banyu Cyto" />
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">Fabio Banyu Cyto</span>
+            <span class="brand-tag">Sains Data ITERA</span>
+          </span>
+        </a>
+
+        <nav class="nav-links" id="desktopNavLinks" aria-label="Navigasi Utama">
+          <span class="nav-glider" id="navGlider" aria-hidden="true"></span>
+          <a href="#hero" class="nav-item is-active" data-nav-jump="hero">Home</a>
+          <a href="#about" class="nav-item" data-nav-jump="about">About</a>
+          <a href="#projects" class="nav-item" data-nav-jump="projects">Projects</a>
+          <a href="#certificates" class="nav-item" data-nav-jump="certificates">Certificates</a>
+          <a href="#contact" class="nav-item" data-nav-jump="contact">Contact</a>
+        </nav>
+
+        <div class="nav-actions">
+          <button
+            type="button"
+            class="icon-btn"
+            id="themeToggle"
+            title="Ganti Mode Gelap / Terang"
+            aria-label="Ganti tema gelap dan terang"
+          >
+            <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+
+          <a href={profileData.cvUrl} download="Fabio_Banyu_Cyto_CV.pdf" class="btn-cv-nav">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Unduh CV</span>
+          </a>
+
+          <button
+            type="button"
+            class="icon-btn mobile-toggle"
+            id="mobileMenuToggle"
+            aria-expanded="false"
+            aria-controls="mobileDrawer"
+            aria-label="Buka menu navigasi"
+          >
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="mobile-drawer" id="mobileDrawer">
+        <a href="#hero" data-nav-jump="hero">Home</a>
+        <a href="#about" data-nav-jump="about">About</a>
+        <a href="#projects" data-nav-jump="projects">Projects ({projectsData.length})</a>
+        <a href="#certificates" data-nav-jump="certificates">Certificates ({certificatesData.length})</a>
+        <a href="#contact" data-nav-jump="contact">Contact</a>
+        <a href={profileData.cvUrl} download="Fabio_Banyu_Cyto_CV.pdf">Unduh CV (PDF)</a>
+      </div>
+    </header>
+
+    <main id="mainContent">
+      <!-- HERO SECTION -->
+      <section class="hero-section" id="hero" aria-labelledby="heroName">
+        <div class="container hero-grid" id="heroAnimTarget">
+          <div>
+            <div class="hero-meta-line">
+              <span>Bandar Lampung, Indonesia</span>
+              <span class="hero-meta-sep" aria-hidden="true"></span>
+              <span id="wibClock">WIB</span>
+            </div>
+
+            <h1 class="hero-heading" id="heroName">
+              Fabio
+              <span>Banyu Cyto</span>
+            </h1>
+
+            <div class="hero-tags" aria-label="Bidang fokus utama">
+              {profileData.roles.map((r) => (
+                <span class="hero-tag">
+                  <span class="hero-tag-dot" aria-hidden="true"></span>
+                  <span>{r}</span>
+                </span>
+              ))}
+            </div>
+
+            <p class="hero-lead">{profileData.heroDescription}</p>
+
+            <div class="hero-cta-row">
+              <a href="#projects" class="btn-primary" data-nav-jump="projects">Lihat Semua Projects</a>
+              <a href={profileData.cvUrl} download="Fabio_Banyu_Cyto_CV.pdf" class="btn-secondary">Unduh CV</a>
+              <a href="#contact" class="btn-secondary" data-nav-jump="contact">Hubungi Saya</a>
+            </div>
+
+            <div class="hero-stats-strip" aria-label="Ringkasan portofolio">
+              {profileData.stats.map((st) => (
+                <div class="stat-tile">
+                  <div class="stat-num">{st.value}</div>
+                  <div class="stat-lbl">{st.label}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <!-- INTERACTIVE PORTRAIT GALLERY -->
+          <div class="hero-portrait-wrap">
+            <div class="portrait-card-shell">
+              <div class="portrait-deck" id="portraitDeck">
+                <img
+                  src="/folio/portrait-1.webp"
+                  alt="Fabio Banyu Cyto berbicara menggunakan mikrofon pada forum akademik ITERA"
+                  class="portrait-slide is-active"
+                />
+                <img
+                  src="/folio/portrait-2.webp"
+                  alt="Fabio Banyu Cyto dalam kegiatan lapangan HMSD Adyatama ITERA"
+                  class="portrait-slide"
+                />
+                <img
+                  src="/folio/portrait-3.webp"
+                  alt="Fabio Banyu Cyto menyampaikan sambutan pada kegiatan kemahasiswaan ITERA"
+                  class="portrait-slide"
+                />
+
+                <button type="button" class="portrait-nav-arrow prev" id="portraitPrev" aria-label="Foto sebelumnya">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                  </svg>
+                </button>
+                <button type="button" class="portrait-nav-arrow next" id="portraitNext" aria-label="Foto berikutnya">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                  </svg>
+                </button>
+
+                <div class="portrait-scrim">
+                  <div class="portrait-caption">
+                    <strong>Fabio Banyu Cyto</strong>
+                    <span id="portraitCaptionSub">Sambutan pada forum organisasi di ITERA</span>
+                  </div>
+                  <div class="portrait-dots" aria-label="Pilih foto potret">
+                    <button type="button" class="portrait-dot is-active" aria-label="Foto 1"></button>
+                    <button type="button" class="portrait-dot" aria-label="Foto 2"></button>
+                    <button type="button" class="portrait-dot" aria-label="Foto 3"></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABOUT SECTION -->
+      <section class="section-block" id="about" aria-labelledby="aboutHeading">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <div class="section-title-wrap">
+                <span class="section-icon-badge" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                  </svg>
+                </span>
+                <h2 class="section-title" id="aboutHeading">Tentang Saya</h2>
+              </div>
+              <p class="section-subtitle">
+                Latar belakang akademik, kepemimpinan organisasi, dan perangkat teknologi yang saya gunakan sehari-hari.
+              </p>
+            </div>
+          </div>
+
+          <div class="about-layout">
+            <!-- Left: Justified Single Paragraph + Icon Facts -->
+            <article class="story-card">
+              <div class="story-header">
+                <div class="story-crest">
+                  <img src="/folio/dragon-crest.webp" alt="Logo Fabio Banyu Cyto" />
+                </div>
+                <div>
+                  <h3>Fabio Banyu Cyto</h3>
+                  <p>{profileData.degree}</p>
+                </div>
+              </div>
+
+              <p class="story-single-para">{profileData.aboutSingleParagraph}</p>
+
+              <div class="quick-facts">
+                <div class="fact-box">
+                  <span class="fact-icon gold" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                      <circle cx="12" cy="10" r="3"></circle>
+                    </svg>
+                  </span>
+                  <div class="fact-text">
+                    <span>Domisili</span>
+                    <strong>{profileData.location}</strong>
+                  </div>
+                </div>
+
+                <div class="fact-box">
+                  <span class="fact-icon blue" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                      <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+                    </svg>
+                  </span>
+                  <div class="fact-text">
+                    <span>Perguruan Tinggi</span>
+                    <strong>{profileData.university}</strong>
+                  </div>
+                </div>
+
+                <button type="button" class="fact-box is-clickable" data-open-email title="Klik untuk kirim atau salin email">
+                  <span class="fact-icon emerald" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                      <polyline points="22,6 12,13 2,6"></polyline>
+                    </svg>
+                  </span>
+                  <div class="fact-text">
+                    <span>Email</span>
+                    <strong>{profileData.email}</strong>
+                  </div>
+                </button>
+
+                <div class="fact-box">
+                  <span class="fact-icon purple" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                    </svg>
+                  </span>
+                  <div class="fact-text">
+                    <span>Kepemimpinan 2026</span>
+                    <strong>Kadep HMSD, KaDiv Pusat Data Pemandu & Ketupel LKMM-TM IV</strong>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Right: Clean 4-Tab Interactive Explorer with Icons -->
+            <div class="studio-card">
+              <div class="studio-tabs" role="tablist" aria-label="Informasi detail profil">
+                <button type="button" class="studio-tab is-active" data-studio-tab="studioPillars">Fokus</button>
+                <button type="button" class="studio-tab" data-studio-tab="studioExp">Pengalaman</button>
+                <button type="button" class="studio-tab" data-studio-tab="studioSkills">Tech Stack</button>
+                <button type="button" class="studio-tab" data-studio-tab="studioEdu">Pendidikan</button>
+              </div>
+
+              <!-- Tab 1: Fokus with Duotone Icons -->
+              <div class="studio-pane is-active" id="studioPillars">
+                <div class="pillars-grid">
+                  {profileData.pillars.map((pil, idx) => (
+                    <div class="pillar-card">
+                      <div class="pillar-head">
+                        <span class={`pillar-icon icon-${idx}`} aria-hidden="true">
+                          {idx === 0 && (
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                            </svg>
+                          )}
+                          {idx === 1 && (
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                              <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                          )}
+                          {idx === 2 && (
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                              <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                              <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                            </svg>
+                          )}
+                          {idx === 3 && (
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                              <line x1="3" y1="9" x2="21" y2="9"></line>
+                              <line x1="9" y1="21" x2="9" y2="9"></line>
+                            </svg>
+                          )}
+                        </span>
+                        <h4>{pil.title}</h4>
+                      </div>
+                      <p>{pil.desc}</p>
+                      <span class="pillar-meta">{pil.metrics}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <!-- Tab 2: Pengalaman -->
+              <div class="studio-pane" id="studioExp">
+                <div class="exp-list">
+                  {profileData.experiences.map((exp) => (
+                    <div class="exp-item">
+                      <div class="exp-top">
+                        <span class="exp-period">{exp.period}</span>
+                        <span class="exp-badge">{exp.type}</span>
+                      </div>
+                      <div class="exp-role">{exp.role}</div>
+                      <div class="exp-org">{exp.org}</div>
+                      <ul class="exp-points">
+                        {exp.points.map((pt) => (
+                          <li>{pt}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <!-- Tab 3: Interactive Tech Stack -->
+              <div class="studio-pane" id="studioSkills">
+                <div class="stack-groups">
+                  {profileData.skillGroups.map((grp) => (
+                    <div class="stack-group-block">
+                      <h4>{grp.group}</h4>
+                      <div class="stack-interactive-chips">
+                        {grp.items.map((item) => (
+                          <button type="button" class="tech-filter-btn" data-skill={item}>
+                            <span class="tech-logo" aria-hidden="true" set:html={getTechLogo(item)}></span>
+                            <span>{item}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div class="tech-preview-bar">
+                  <span id="techPreviewText">Klik salah satu teknologi untuk melihat proyek terkait.</span>
+                  <button type="button" class="tech-jump-link" id="techJumpBtn" hidden>
+                    Lihat Proyek
+                  </button>
+                </div>
+              </div>
+
+              <!-- Tab 4: Pendidikan -->
+              <div class="studio-pane" id="studioEdu">
+                <div class="exp-list">
+                  {profileData.education.map((ed) => (
+                    <div class="exp-item">
+                      <div class="exp-top">
+                        <span class="exp-period">{ed.period}</span>
+                        <span class="exp-badge">{ed.score}</span>
+                      </div>
+                      <div class="exp-role">{ed.institution}</div>
+                      <div class="exp-org">{ed.major}</div>
+                      <p style="font-size: 0.84rem; color: var(--text-secondary);">{ed.note}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROJECTS SECTION -->
+      <section class="section-block" id="projects" aria-labelledby="projectsHeading">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <div class="section-title-wrap">
+                <span class="section-icon-badge" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                    <polyline points="2 17 12 22 22 17"></polyline>
+                    <polyline points="2 12 12 17 22 12"></polyline>
+                  </svg>
+                </span>
+                <h2 class="section-title" id="projectsHeading">Projects</h2>
+              </div>
+              <p class="section-subtitle">
+                Daftar lengkap {projectsData.length} proyek pemodelan data, riset perkuliahan, kompetisi nasional, dan pengembangan web yang pernah saya kerjakan.
+              </p>
+            </div>
+            <a
+              href={profileData.socials.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-secondary"
+            >
+              <span>GitHub @fabiobanyu</span>
+            </a>
+          </div>
+
+          <div class="toolbar-bar">
+            <div class="filter-pills" role="group" aria-label="Filter kategori proyek">
+              {projectCategories.map((cat, idx) => (
+                <button
+                  type="button"
+                  class={`filter-chip ${idx === 0 ? 'is-active' : ''}`}
+                  data-proj-filter={cat.label}
+                >
+                  {cat.label} ({cat.count})
+                </button>
+              ))}
+            </div>
+
+            <div class="toolbar-right">
+              <label class="search-field" aria-label="Cari proyek">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                  type="search"
+                  id="projectSearch"
+                  placeholder="Cari proyek atau teknologi..."
+                />
+              </label>
+
+              <div class="view-switch" role="group" aria-label="Tata letak kartu proyek">
+                <button type="button" class="view-btn-toggle is-active" data-proj-view="grid">Grid</button>
+                <button type="button" class="view-btn-toggle" data-proj-view="compact">Ringkas</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="projects-grid" id="projectsGrid">
+            {projectsData.map((proj) => (
+              <article
+                class="project-card"
+                data-category={proj.category}
+                data-search={`${proj.title} ${proj.subtitle} ${proj.summary} ${proj.context} ${proj.stack.join(' ')}`}
+              >
+                <div class="project-thumb" data-open-project={proj.id}>
+                  <img src={proj.cover} alt={proj.title} decoding="async" />
+                </div>
+
+                <div class="project-body">
+                  <div class="project-meta-top">
+                    <span class="project-cat">{proj.category}</span>
+                    <span class="project-year">{proj.year}</span>
+                  </div>
+
+                  <h3 class="project-title">{proj.title}</h3>
+                  <p class="project-summary">{proj.summary}</p>
+
+                  <div class="stack-row">
+                    {proj.stack.slice(0, 4).map((tech) => (
+                      <span class="stack-chip">{tech}</span>
+                    ))}
+                  </div>
+
+                  <div class="project-actions">
+                    <button type="button" class="btn-detail" data-open-project={proj.id}>
+                      Lihat Detail
+                    </button>
+                    <a
+                      href={proj.repoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="btn-repo"
+                    >
+                      <span>GitHub</span>
+                    </a>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div class="empty-state" id="projectsEmpty" hidden>
+            Belum ada proyek yang sesuai dengan kata kunci tersebut.
+          </div>
+
+          <div class="section-foot-actions">
+            <span class="count-status" id="projectsCountStatus">
+              Menampilkan {projectsData.length} dari {projectsData.length} proyek
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- CERTIFICATES & ACTIVITIES SECTION -->
+      <section class="section-block" id="certificates" aria-labelledby="certsHeading">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <div class="section-title-wrap">
+                <span class="section-icon-badge" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="8" r="7"></circle>
+                    <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline>
+                  </svg>
+                </span>
+                <h2 class="section-title" id="certsHeading">Certificates & Activities</h2>
+              </div>
+              <p class="section-subtitle">
+                Dokumentasi {certificatesData.length} sertifikat kompetisi, pelatihan, kepanitiaan, dan pengalaman organisasi selama menempuh studi.
+              </p>
+            </div>
+          </div>
+
+          <div class="toolbar-bar">
+            <div class="filter-pills" role="group" aria-label="Filter kategori sertifikat">
+              {certCategories.map((cat, idx) => (
+                <button
+                  type="button"
+                  class={`filter-chip ${idx === 0 ? 'is-active' : ''}`}
+                  data-cert-filter={cat.label}
+                >
+                  {cat.label} ({cat.count})
+                </button>
+              ))}
+            </div>
+
+            <div class="toolbar-right">
+              <label class="search-field" aria-label="Cari sertifikat">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                  type="search"
+                  id="certSearch"
+                  placeholder="Cari sertifikat atau tahun..."
+                />
+              </label>
+            </div>
+          </div>
+
+          <div class="certs-grid" id="certsGrid">
+            {certificatesData.map((cert) => (
+              <button
+                type="button"
+                class="cert-card"
+                data-cert-id={cert.id}
+                data-category={cert.category}
+                data-real={cert.isRealScan ? 'true' : 'false'}
+                data-search={`${cert.title} ${cert.issuer} ${cert.year} ${cert.description} ${cert.badgeType}`}
+              >
+                <div class="cert-img-box">
+                  <img src={cert.image} alt={cert.title} decoding="async" />
+                  <span class={`cert-badge-pill ${cert.isRealScan ? 'is-real' : 'is-art'}`}>
+                    {cert.badgeType}
+                  </span>
+                </div>
+                <div class="cert-body">
+                  <span class="cert-meta">{cert.category} ({cert.year})</span>
+                  <h3 class="cert-title">{cert.title}</h3>
+                  <span class="cert-issuer">{cert.issuer}</span>
+                </div>
+              </button>
+            ))}
+          </div>
+
+          <div class="empty-state" id="certsEmpty" hidden>
+            Tidak ditemukan sertifikat yang sesuai dengan pencarian tersebut.
+          </div>
+
+          <div class="section-foot-actions">
+            <span class="count-status" id="certsCountStatus"></span>
+            <button type="button" class="btn-secondary" id="toggleAllCertsBtn">
+              Lihat Semua ({certificatesData.length})
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONTACT SECTION -->
+      <section class="section-block" id="contact" aria-labelledby="contactHeading">
+        <div class="container">
+          <div class="contact-card">
+            <div>
+              <div class="section-title-wrap">
+                <span class="section-icon-badge" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                  </svg>
+                </span>
+                <h2 class="section-title" id="contactHeading">Mari Terhubung</h2>
+              </div>
+              <p class="section-subtitle" style="margin-top: 10px; text-align: justify;">
+                Terbuka untuk diskusi seputar proyek Sains Data, pengembangan web, riset kolaborasi, maupun peluang magang dan kerja sama.
+              </p>
+
+              <div class="hero-cta-row">
+                <a
+                  href={profileData.whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-primary"
+                >
+                  <span>Hubungi via WhatsApp</span>
+                </a>
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  data-open-email
+                >
+                  <span>Kirim Email</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  data-copy-email={profileData.email}
+                >
+                  <span>Salin Email</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="contact-channels">
+              <a href={profileData.whatsapp} target="_blank" rel="noopener noreferrer" class="channel-tile">
+                <span class="channel-icon wa" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                  </svg>
+                </span>
+                <div class="channel-info">
+                  <small>WhatsApp</small>
+                  <strong>{profileData.whatsappDisplay}</strong>
+                </div>
+              </a>
+
+              <a href={profileData.socials.linkedin} target="_blank" rel="noopener noreferrer" class="channel-tile">
+                <span class="channel-icon li" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path>
+                    <rect x="2" y="9" width="4" height="12"></rect>
+                    <circle cx="4" cy="4" r="2"></circle>
+                  </svg>
+                </span>
+                <div class="channel-info">
+                  <small>LinkedIn</small>
+                  <strong>Fabio Banyu Cyto</strong>
+                </div>
+              </a>
+
+              <a href={profileData.socials.github} target="_blank" rel="noopener noreferrer" class="channel-tile">
+                <span class="channel-icon gh" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+                  </svg>
+                </span>
+                <div class="channel-info">
+                  <small>GitHub</small>
+                  <strong>github.com/fabiobanyu</strong>
+                </div>
+              </a>
+
+              <a href={profileData.socials.instagram} target="_blank" rel="noopener noreferrer" class="channel-tile">
+                <span class="channel-icon ig" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                  </svg>
+                </span>
+                <div class="channel-info">
+                  <small>Instagram</small>
+                  <strong>@biyokcb</strong>
+                </div>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+      <div class="container footer-row">
+        <a href="#hero" class="brand-link" data-nav-jump="hero">
+          <span class="brand-crest">
+            <img src="/folio/dragon-crest.webp" alt="Logo Fabio Banyu Cyto" />
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">Fabio Banyu Cyto</span>
+            <span class="brand-tag">© 2026 Fabio Banyu Cyto</span>
+          </span>
+        </a>
+
+        <div class="footer-socials">
+          <a href={profileData.socials.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href={profileData.socials.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a>
+          <a href={profileData.socials.instagram} target="_blank" rel="noopener noreferrer">Instagram</a>
+          <a href={profileData.socials.youtube} target="_blank" rel="noopener noreferrer">YouTube</a>
+          <a href={profileData.socials.facebook} target="_blank" rel="noopener noreferrer">Facebook</a>
+          <button type="button" class="footer-link-btn" data-replay-intro>Putar Ulang Pembuka</button>
+          <a href="#hero" data-nav-jump="hero">Ke Atas</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- INTERACTIVE EMAIL COMPOSER MODAL -->
+    <dialog class="modal-dialog email-dialog" id="emailModal" aria-labelledby="emailModalTitle">
+      <div class="modal-topbar">
+        <span style="font-size: 0.84rem; font-weight: 700; color: var(--accent-gold);">Kirim Pesan Email</span>
+        <button type="button" class="icon-btn" data-close-modal aria-label="Tutup jendela email">✕</button>
+      </div>
+      <div class="modal-content-body">
+        <h3 id="emailModalTitle">Hubungi Fabio Banyu Cyto</h3>
+        <div class="modal-sub">Tujuan: {profileData.email}</div>
+
+        <div class="email-form-group">
+          <label for="emailSubjectInput">Subjek Pesan</label>
+          <input
+            type="text"
+            id="emailSubjectInput"
+            class="email-input"
+            value="Diskusi & Kolaborasi Portofolio"
+          />
+        </div>
+
+        <div class="email-form-group">
+          <label for="emailBodyInput">Isi Pesan</label>
+          <textarea
+            id="emailBodyInput"
+            class="email-textarea"
+          >Halo Fabio Banyu Cyto, saya melihat website portofolio Anda dan ingin berdiskusi lebih lanjut.</textarea>
+        </div>
+
+        <div class="modal-footer-btns">
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="button" class="btn-primary" id="sendGmailWebBtn">
+              Buka di Gmail
+            </button>
+            <button type="button" class="btn-secondary" id="sendMailAppBtn">
+              Aplikasi Email Bawaan
+            </button>
+          </div>
+          <button type="button" class="btn-secondary" data-copy-email={profileData.email}>
+            Salin Email
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- PROJECT DETAIL MODAL -->
+    <dialog class="modal-dialog" id="projectModal" aria-labelledby="projModalTitle">
+      <div class="modal-topbar">
+        <span id="projModalCat" style="font-size: 0.82rem; font-weight: 700; color: var(--accent-gold);"></span>
+        <button type="button" class="icon-btn" data-close-modal aria-label="Tutup detail proyek">✕</button>
+      </div>
+      <div class="modal-media">
+        <img id="projModalImg" src="" alt="" style="cursor: default;" />
+      </div>
+      <div class="modal-content-body">
+        <h3 id="projModalTitle"></h3>
+        <div class="modal-sub" id="projModalContext"></div>
+        <p class="modal-desc" id="projModalDetail"></p>
+        <ul class="modal-highlights" id="projModalHighlights"></ul>
+        <div class="stack-row" id="projModalStack"></div>
+        <div class="modal-footer-btns">
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <a id="projModalRepo" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary">
+              <span>Buka Repositori GitHub</span>
+            </a>
+            <a id="projModalLive" href="#" target="_blank" rel="noopener noreferrer" class="btn-secondary" hidden>
+              <span>Buka Website Live</span>
+            </a>
+          </div>
+          <button type="button" class="btn-secondary" data-close-modal>Tutup</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- CERTIFICATE ZOOM LIGHTBOX MODAL -->
+    <dialog class="modal-dialog" id="certModal" aria-labelledby="certModalTitle">
+      <div class="modal-topbar">
+        <span id="certModalBadge" style="font-size: 0.82rem; font-weight: 700; color: var(--accent-emerald);"></span>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-size: 0.75rem; color: var(--text-muted);">Klik gambar untuk perbesar</span>
+          <button type="button" class="icon-btn" data-close-modal aria-label="Tutup pratinjau sertifikat">✕</button>
+        </div>
+      </div>
+      <div class="modal-media">
+        <img id="certModalImg" src="" alt="" />
+      </div>
+      <div class="modal-content-body">
+        <h3 id="certModalTitle"></h3>
+        <div class="modal-sub" id="certModalIssuer"></div>
+        <p class="modal-desc" id="certModalDesc"></p>
+        <div class="modal-footer-btns">
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn-secondary" id="certPrevBtn">Sebelumnya</button>
+            <button type="button" class="btn-secondary" id="certNextBtn">Berikutnya</button>
+          </div>
+          <button type="button" class="btn-secondary" data-close-modal>Tutup</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- TOAST FEEDBACK -->
+    <div class="toast-banner" id="toastBanner" role="status" aria-live="polite"></div>
+
+    <!-- DATA PAYLOAD & SCRIPT -->
+    <script type="application/json" id="portfolio-payload" set:html={clientPayload}></script>
+    <script is:inline src="/folio/interactive.js" defer></script>
+  </body>
 </html>
