@@ -204,15 +204,8 @@ a, button, input, textarea {
 }
 
 /* =========================================================
-   INTERACTIVE INTRO LOADER (100% OPAQUE, ZERO SEE-THROUGH)
+   INTERACTIVE INTRO LOADER (100% SOLID BACKGROUND + CLASSIC SMOOTH EXIT)
    ========================================================= */
-html.is-booting .site-header,
-html.is-booting main,
-html.is-booting footer,
-html.is-booting .bg-mode-dock {
-  visibility: hidden;
-}
-
 .boot-loader {
   position: fixed;
   inset: 0;
@@ -221,28 +214,19 @@ html.is-booting .bg-mode-dock {
   align-items: center;
   justify-content: center;
   background-color: #060b16;
-  background-image: radial-gradient(circle at 50% 42%, #132546 0%, #080f1e 62%, #050912 100%);
+  background-image: radial-gradient(circle at 50% 44%, #11213d 0%, #070d19 70%, #050912 100%);
   color: #f8fafc;
   opacity: 1;
   visibility: visible;
-  clip-path: circle(78% at 50% 50%);
-  transition:
-    clip-path 0.66s cubic-bezier(0.65, 0, 0.35, 1),
-    visibility 0s linear 0s;
+  transform: scale(1);
+  transition: opacity 0.55s ease, transform 0.55s ease, visibility 0.55s;
 }
 
 .boot-loader.is-hidden {
-  clip-path: circle(0% at 50% 44%);
+  opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition:
-    clip-path 0.66s cubic-bezier(0.65, 0, 0.35, 1),
-    visibility 0s linear 0.66s;
-}
-
-.boot-loader.is-hidden .boot-core {
-  opacity: 0;
-  transform: scale(0.92);
+  transform: scale(1.03);
 }
 
 #loaderCanvas {
@@ -261,7 +245,6 @@ html.is-booting .bg-mode-dock {
   text-align: center;
   padding: 24px 20px;
   width: min(410px, 92vw);
-  transition: opacity 0.24s ease, transform 0.28s ease;
 }
 
 .boot-emblem-stage {
@@ -679,6 +662,9 @@ html.is-booting .bg-mode-dock {
 .btn-cv-nav:hover {
   transform: translateY(-1px);
   opacity: 0.93;
+}
+.cv-label-short {
+  display: none;
 }
 
 .mobile-toggle {
@@ -2308,8 +2294,7 @@ html.is-booting .bg-mode-dock {
 }
 
 @media (max-width: 980px) {
-  .nav-links,
-  .btn-cv-nav {
+  .nav-links {
     display: none;
   }
   .mobile-toggle {
@@ -2427,6 +2412,38 @@ html.is-booting .bg-mode-dock {
   }
   .studio-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .cv-label-full {
+    display: none;
+  }
+  .cv-label-short {
+    display: inline;
+  }
+  .btn-cv-nav {
+    padding: 7px 11px;
+    font-size: 0.78rem;
+    gap: 5px;
+  }
+  .nav-shell {
+    padding: 8px 11px;
+    gap: 8px;
+  }
+  .nav-actions {
+    gap: 6px;
+  }
+  .icon-btn {
+    width: 35px;
+    height: 35px;
+  }
+  .brand-crest {
+    width: 34px;
+    height: 34px;
+  }
+  .brand-name {
+    font-size: 0.87rem;
   }
 }
 

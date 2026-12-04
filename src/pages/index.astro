@@ -25,7 +25,7 @@ const clientPayload = JSON.stringify({
 ---
 
 <!doctype html>
-<html lang="id" data-theme="dark" class="is-booting">
+<html lang="id" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -43,10 +43,8 @@ const clientPayload = JSON.stringify({
         if (saved === 'light' || saved === 'dark') {
           document.documentElement.setAttribute('data-theme', saved);
         }
-        setTimeout(() => document.documentElement.classList.remove('is-booting'), 4200);
       } catch {}
     </script>
-    <noscript><style>html.is-booting .site-header,html.is-booting main,html.is-booting footer,html.is-booting .bg-mode-dock{visibility:visible!important}.boot-loader{display:none!important}</style></noscript>
   </head>
   <body>
     <a class="skip-link" href="#mainContent">Lewati ke konten utama</a>
@@ -163,13 +161,14 @@ const clientPayload = JSON.stringify({
             </svg>
           </button>
 
-          <a href={profileData.cvUrl} download="Fabio_Banyu_Cyto_CV.pdf" class="btn-cv-nav">
+          <a href={profileData.cvUrl} download="Fabio_Banyu_Cyto_CV.pdf" class="btn-cv-nav" aria-label="Unduh CV Fabio Banyu Cyto">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
               <polyline points="7 10 12 15 17 10"></polyline>
               <line x1="12" y1="15" x2="12" y2="3"></line>
             </svg>
-            <span>Unduh CV</span>
+            <span class="cv-label-full">Unduh CV</span>
+            <span class="cv-label-short" aria-hidden="true">CV</span>
           </a>
 
           <button
@@ -195,7 +194,6 @@ const clientPayload = JSON.stringify({
         <a href="#projects" data-nav-jump="projects">Projects ({projectsData.length})</a>
         <a href="#certificates" data-nav-jump="certificates">Certificates ({certificatesData.length})</a>
         <a href="#contact" data-nav-jump="contact">Contact</a>
-        <a href={profileData.cvUrl} download="Fabio_Banyu_Cyto_CV.pdf">Unduh CV (PDF)</a>
       </div>
     </header>
 
@@ -228,7 +226,6 @@ const clientPayload = JSON.stringify({
 
             <div class="hero-cta-row">
               <a href="#projects" class="btn-primary" data-nav-jump="projects">Lihat Semua Projects</a>
-              <a href={profileData.cvUrl} download="Fabio_Banyu_Cyto_CV.pdf" class="btn-secondary">Unduh CV</a>
               <a href="#contact" class="btn-secondary" data-nav-jump="contact">Hubungi Saya</a>
             </div>
 
