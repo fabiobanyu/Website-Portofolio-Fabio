@@ -1,0 +1,27 @@
+{
+  "_panduan": [
+    "Cara 1 (Paling Cepat): Unggah langsung file gambar (.jpg/.png/.webp) atau .pdf sertifikat baru ke folder public/certificates/ di GitHub. Website akan otomatis mendeteksi dan menampilkannya secara real-time (jika PDF, sampul ilustrasi dibuat otomatis).",
+    "Cara 2 (Judul/Detail Khusus atau Tanpa Gambar): Tambahkan 1 objek ke array 'certificates' di bawah ini. Jika field 'image' dikosongkan (''), website otomatis membuatkan sampul visual aurora yang rapi.",
+    "Kategori yang didukung: 'Akademik & Kompetisi' atau 'Organisasi & Kepemimpinan'."
+  ],
+  "syncedLegacyFiles": [
+    "cert-asean-ds.jpg",
+    "cert-cnc.jpg",
+    "cert-dampak-ssd.jpg",
+    "cert-datavers.jpg",
+    "cert-debate.jpg",
+    "cert-ds-fundamental.jpg",
+    "cert-gammafest.jpg",
+    "cert-genbi-new.pdf",
+    "cert-genbi.jpg",
+    "cert-google-cloud.jpg",
+    "cert-one-step-closer.jpg",
+    "cert-pks1-new.pdf",
+    "cert-pks1.jpg",
+    "cert-pks2.jpg",
+    "cert-python-fundamental.jpg",
+    "cert-sdm-2024.jpg",
+    "cert-sdm-2025.jpg"
+  ],
+  "certificates": []
+}

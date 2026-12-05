@@ -1324,11 +1324,13 @@
 
   const certModal = document.getElementById('certModal');
   const certModalImg = document.getElementById('certModalImg');
+  const certModalFileLink = document.getElementById('certModalFileLink');
+  const certsGrid = document.getElementById('certsGrid');
   let activeCertId = 1;
 
   function openCertModal(id, crossfade = false) {
     const list = DATA.certificates || [];
-    const item = list.find((c) => c.id === Number(id));
+    const item = list.find((c) => String(c.id) === String(id));
     if (!item || !certModal) return;
     activeCertId = item.id;
 
@@ -1340,6 +1342,14 @@
       document.getElementById('certModalTitle').textContent = item.title;
       document.getElementById('certModalIssuer').textContent = `${item.issuer} | ${item.category}`;
       document.getElementById('certModalDesc').textContent = item.description;
+      if (certModalFileLink) {
+        if (item.fileUrl) {
+          certModalFileLink.href = item.fileUrl;
+          certModalFileLink.hidden = false;
+        } else {
+          certModalFileLink.hidden = true;
+        }
+      }
       certModalImg.style.opacity = '1';
     };
 
@@ -1352,10 +1362,11 @@
     }
   }
 
-  certCards.forEach((card) => {
-    card.addEventListener('click', () => {
+  certsGrid?.addEventListener('click', (e) => {
+    const card = e.target.closest('.cert-card');
+    if (card) {
       openCertModal(card.getAttribute('data-cert-id'), false);
-    });
+    }
   });
 
   certModalImg?.addEventListener('click', () => {
@@ -1364,14 +1375,14 @@
 
   document.getElementById('certPrevBtn')?.addEventListener('click', () => {
     const list = DATA.certificates || [];
-    const idx = list.findIndex((c) => c.id === activeCertId);
+    const idx = list.findIndex((c) => String(c.id) === String(activeCertId));
     const prev = list[(idx - 1 + list.length) % list.length];
     if (prev) openCertModal(prev.id, true);
   });
 
   document.getElementById('certNextBtn')?.addEventListener('click', () => {
     const list = DATA.certificates || [];
-    const idx = list.findIndex((c) => c.id === activeCertId);
+    const idx = list.findIndex((c) => String(c.id) === String(activeCertId));
     const next = list[(idx + 1) % list.length];
     if (next) openCertModal(next.id, true);
   });
@@ -1437,4 +1448,903 @@
       }
     });
   });
+
+  // =========================================================
+  // 13. REAL-TIME GITHUB & CERTIFICATE SYNC + PROCEDURAL COVER ART
+  // =========================================================
+  const GH_USER = 'fabiobanyu';
+  const GH_PORTFOLIO_REPO = 'Website-Portofolio-Fabio';
+  const SYNC_CACHE_TTL_MS = 90 * 1000; // 90 seconds fresh cache
+  const DEFAULT_LEGACY_CERT_FILES = new Set([
+    'cert-asean-ds.jpg',
+    'cert-cnc.jpg',
+    'cert-dampak-ssd.jpg',
+    'cert-datavers.jpg',
+    'cert-debate.jpg',
+    'cert-ds-fundamental.jpg',
+    'cert-gammafest.jpg',
+    'cert-genbi-new.pdf',
+    'cert-genbi.jpg',
+    'cert-google-cloud.jpg',
+    'cert-one-step-closer.jpg',
+    'cert-pks1-new.pdf',
+    'cert-pks1.jpg',
+    'cert-pks2.jpg',
+    'cert-python-fundamental.jpg',
+    'cert-sdm-2024.jpg',
+    'cert-sdm-2025.jpg',
+  ]);
+
+  function hashSeed(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function makePrng(seed) {
+    let s = seed || 1;
+    return () => {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function wrapCanvasLines(ctx, text, maxW, maxLines) {
+    const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    const lines = [];
+    let current = '';
+    for (const word of words) {
+      const test = current ? `${current} ${word}` : word;
+      if (ctx.measureText(test).width <= maxW) {
+        current = test;
+      } else {
+        if (current) lines.push(current);
+        current = word;
+        if (lines.length === maxLines - 1) break;
+      }
+    }
+    if (current) lines.push(current);
+    if (lines.length > maxLines) lines.length = maxLines;
+    const lastIdx = lines.length - 1;
+    if (lastIdx >= 0 && words.join(' ').length > lines.join(' ').length + 2) {
+      let last = lines[lastIdx];
+      while (last.length > 6 && ctx.measureText(`${last}...`).width > maxW) {
+        last = last.slice(0, -1);
+      }
+      lines[lastIdx] = `${last.trim()}...`;
+    }
+    return lines;
+  }
+
+  function generateAutoProjectCover(proj) {
+    const w = 960;
+    const h = 580;
+    const cv = document.createElement('canvas');
+    cv.width = w;
+    cv.height = h;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return '';
+
+    const seed = hashSeed(`${proj.id || proj.title}|${proj.category}`);
+    const rand = makePrng(seed);
+
+    const palettes = {
+      'Machine Learning & AI': ['#071124', '#0e2445', '#38bdf8', '#e2be5a', '#6366f1'],
+      'Data Science & Statistik': ['#081920', '#10323c', '#34d399', '#f59e0b', '#38bdf8'],
+      'Big Data & Simulasi': ['#0e1028', '#1f1d4a', '#a78bfa', '#38bdf8', '#e2be5a'],
+      'Web & Dashboard': ['#0a1426', '#162744', '#e2be5a', '#60a5fa', '#34d399'],
+    };
+    const pal = palettes[proj.category] || palettes['Machine Learning & AI'];
+
+    // Deep rich editorial backdrop
+    const bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, pal[0]);
+    bg.addColorStop(0.55, pal[1]);
+    bg.addColorStop(1, '#060c18');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Layered luminous aurora orbs
+    const orbs = [
+      { x: w * (0.68 + rand() * 0.2), y: h * (0.22 + rand() * 0.16), r: 340, col: pal[2], a: 0.24 },
+      { x: w * (0.2 + rand() * 0.18), y: h * (0.72 + rand() * 0.14), r: 300, col: pal[3], a: 0.2 },
+      { x: w * (0.5 + rand() * 0.2), y: h * (0.52 + rand() * 0.14), r: 240, col: pal[4], a: 0.14 },
+    ];
+    orbs.forEach((o) => {
+      const g = ctx.createRadialGradient(o.x, o.y, 8, o.x, o.y, o.r);
+      g.addColorStop(0, `${o.col}44`);
+      g.addColorStop(0.5, `${o.col}18`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    });
+
+    // Subtle acoustic / data flow curves
+    for (let s = 0; s < 5; s++) {
+      ctx.beginPath();
+      const baseY = h * (0.24 + s * 0.11);
+      const phase = rand() * Math.PI * 2;
+      const amp = 20 + rand() * 34;
+      for (let x = 0; x <= w; x += 16) {
+        const y = baseY + Math.sin(x * 0.0085 + phase) * amp + Math.cos(x * 0.0045 - phase) * (amp * 0.45);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = s % 2 === 0 ? `${pal[2]}38` : `${pal[3]}33`;
+      ctx.lineWidth = s === 2 ? 2.4 : 1.4;
+      ctx.stroke();
+    }
+
+    // Floating constellation nodes on right half
+    const pts = Array.from({ length: 16 }, () => ({
+      x: w * (0.48 + rand() * 0.46),
+      y: h * (0.14 + rand() * 0.54),
+      r: 2.5 + rand() * 3.5,
+    }));
+    ctx.lineWidth = 1;
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) {
+        const d = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y);
+        if (d < 155) {
+          ctx.beginPath();
+          ctx.moveTo(pts[i].x, pts[i].y);
+          ctx.lineTo(pts[j].x, pts[j].y);
+          ctx.strokeStyle = `rgba(226, 232, 240, ${((1 - d / 155) * 0.22).toFixed(3)})`;
+          ctx.stroke();
+        }
+      }
+    }
+    pts.forEach((p, idx) => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = idx % 3 === 0 ? pal[3] : pal[2];
+      ctx.fill();
+    });
+
+    // Bottom readability gradient scrim
+    const scrim = ctx.createLinearGradient(0, h * 0.42, 0, h);
+    scrim.addColorStop(0, 'rgba(6, 11, 22, 0)');
+    scrim.addColorStop(0.65, 'rgba(6, 11, 22, 0.72)');
+    scrim.addColorStop(1, 'rgba(6, 11, 22, 0.94)');
+    ctx.fillStyle = scrim;
+    ctx.fillRect(0, 0, w, h);
+
+    // Top-left frosted category pill
+    ctx.font = '600 18px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    const catLabel = proj.category || 'Proyek GitHub';
+    const catW = ctx.measureText(catLabel).width + 34;
+    drawRoundedRect(ctx, 42, 38, catW, 38, 19);
+    ctx.fillStyle = 'rgba(10, 18, 34, 0.72)';
+    ctx.fill();
+    ctx.strokeStyle = `${pal[2]}66`;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillText(catLabel, 59, 63);
+
+    // Top-right primary stack & year pill
+    const langText = `${(proj.stack && proj.stack[0]) || 'GitHub'}  |  ${proj.year || '2026'}`;
+    const langW = ctx.measureText(langText).width + 32;
+    drawRoundedRect(ctx, w - langW - 42, 38, langW, 38, 19);
+    ctx.fillStyle = 'rgba(10, 18, 34, 0.68)';
+    ctx.fill();
+    ctx.strokeStyle = `${pal[3]}66`;
+    ctx.stroke();
+    ctx.fillStyle = pal[3];
+    ctx.fillText(langText, w - langW - 26, 63);
+
+    // Accent bar + crisp title & subtitle
+    ctx.fillStyle = pal[3];
+    drawRoundedRect(ctx, 44, h - 186, 56, 5, 3);
+    ctx.fill();
+
+    ctx.font = '700 44px "Space Grotesk", "Segoe UI", sans-serif';
+    ctx.fillStyle = '#f8fafc';
+    const titleLines = wrapCanvasLines(ctx, proj.title, w - 92, 2);
+    titleLines.forEach((ln, i) => {
+      ctx.fillText(ln, 44, h - 132 + i * 50);
+    });
+
+    ctx.font = '500 20px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    ctx.fillStyle = '#cbd5e1';
+    const subY = h - 132 + titleLines.length * 50 + 12;
+    const subLines = wrapCanvasLines(ctx, proj.subtitle || proj.summary, w - 92, 1);
+    if (subLines[0]) {
+      ctx.fillText(subLines[0], 44, Math.min(h - 32, subY));
+    }
+
+    try {
+      return cv.toDataURL('image/webp', 0.9);
+    } catch {
+      return cv.toDataURL('image/png');
+    }
+  }
+
+  function generateAutoCertCover(cert) {
+    const w = 960;
+    const h = 640;
+    const cv = document.createElement('canvas');
+    cv.width = w;
+    cv.height = h;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return '';
+
+    const seed = hashSeed(`${cert.title}|${cert.issuer}|${cert.year}`);
+    const rand = makePrng(seed);
+
+    const palettes = [
+      ['#0c1830', '#18345e', '#e2be5a', '#38bdf8'],
+      ['#09211f', '#12413b', '#34d399', '#e2be5a'],
+      ['#181232', '#2d205c', '#a78bfa', '#38bdf8'],
+      ['#1d1710', '#3d2d18', '#f59e0b', '#fbbf24'],
+      ['#0d1d33', '#16385c', '#60a5fa', '#e2be5a'],
+      ['#211125', '#421e47', '#f472b6', '#e2be5a'],
+    ];
+    const pal = palettes[seed % palettes.length];
+
+    // Smooth diagonal gradient backdrop
+    const bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, pal[0]);
+    bg.addColorStop(0.55, pal[1]);
+    bg.addColorStop(1, '#070d19');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Organic silk aurora glows
+    for (let i = 0; i < 3; i++) {
+      const gx = w * (0.2 + rand() * 0.7);
+      const gy = h * (0.15 + rand() * 0.65);
+      const gr = 240 + rand() * 190;
+      const g = ctx.createRadialGradient(gx, gy, 10, gx, gy, gr);
+      const c = i % 2 === 0 ? pal[2] : pal[3];
+      g.addColorStop(0, `${c}42`);
+      g.addColorStop(0.55, `${c}16`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // Flowing multi-strand silk ribbons
+    for (let r = 0; r < 6; r++) {
+      ctx.beginPath();
+      const y0 = h * (0.12 + r * 0.12);
+      const c1y = y0 + (rand() - 0.5) * 180;
+      const c2y = y0 + (rand() - 0.5) * 180;
+      const y1 = y0 + (rand() - 0.5) * 110;
+      ctx.moveTo(-20, y0);
+      ctx.bezierCurveTo(w * 0.34, c1y, w * 0.66, c2y, w + 20, y1);
+      ctx.strokeStyle = r % 2 === 0 ? `${pal[2]}30` : `${pal[3]}28`;
+      ctx.lineWidth = 2.2 + (r % 3);
+      ctx.stroke();
+    }
+
+    // Subtle concentric emblem seal on top-right
+    const ex = w - 138;
+    const ey = 136;
+    [66, 48, 30].forEach((rad, i) => {
+      ctx.beginPath();
+      ctx.arc(ex, ey, rad, 0, Math.PI * 2);
+      ctx.strokeStyle = i === 0 ? `${pal[2]}55` : `${pal[3]}44`;
+      ctx.lineWidth = i === 1 ? 2 : 1.3;
+      ctx.stroke();
+    });
+    // Small star/laurel mark in center of seal
+    ctx.beginPath();
+    for (let p = 0; p < 8; p++) {
+      const ang = (p * Math.PI) / 4 - Math.PI / 2;
+      const rad = p % 2 === 0 ? 15 : 6.5;
+      const px = ex + Math.cos(ang) * rad;
+      const py = ey + Math.sin(ang) * rad;
+      if (p === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = pal[2];
+    ctx.fill();
+
+    // Inner subtle framed border
+    drawRoundedRect(ctx, 26, 26, w - 52, h - 52, 24);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Soft bottom vignette for crisp text readability
+    const scrim = ctx.createLinearGradient(0, h * 0.35, 0, h);
+    scrim.addColorStop(0, 'rgba(6, 11, 22, 0)');
+    scrim.addColorStop(0.68, 'rgba(6, 11, 22, 0.62)');
+    scrim.addColorStop(1, 'rgba(6, 11, 22, 0.9)');
+    ctx.fillStyle = scrim;
+    ctx.fillRect(0, 0, w, h);
+
+    // Top-left category & year pill
+    ctx.font = '600 18px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    const metaText = `${cert.category || 'Sertifikat'}  |  ${cert.year || '2026'}`;
+    const metaW = ctx.measureText(metaText).width + 36;
+    drawRoundedRect(ctx, 56, 56, metaW, 40, 20);
+    ctx.fillStyle = 'rgba(9, 16, 30, 0.65)';
+    ctx.fill();
+    ctx.strokeStyle = `${pal[2]}66`;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText(metaText, 74, 82);
+
+    // Golden accent line
+    ctx.fillStyle = pal[2];
+    drawRoundedRect(ctx, 56, h - 252, 64, 5, 3);
+    ctx.fill();
+
+    // Wrapped certificate title
+    ctx.font = '700 42px "Space Grotesk", "Segoe UI", sans-serif';
+    ctx.fillStyle = '#ffffff';
+    const lines = wrapCanvasLines(ctx, cert.title, w - 120, 3);
+    lines.forEach((ln, idx) => {
+      ctx.fillText(ln, 56, h - 196 + idx * 50);
+    });
+
+    // Issuer + Fabio Banyu Cyto signature line
+    const footY = Math.min(h - 56, h - 196 + lines.length * 50 + 18);
+    ctx.font = '600 21px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    ctx.fillStyle = pal[2];
+    ctx.fillText(cert.issuer || 'Institut Teknologi Sumatera (ITERA)', 56, footY);
+
+    ctx.font = '500 17px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+    ctx.fillText('Fabio Banyu Cyto', w - 208, h - 54);
+
+    try {
+      return cv.toDataURL('image/webp', 0.9);
+    } catch {
+      return cv.toDataURL('image/png');
+    }
+  }
+
+  function prettifySlug(slug) {
+    return String(slug || '')
+      .replace(/\.[^/.]+$/, '')
+      .replace(/[-_]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .split(' ')
+      .map((w) => {
+        if (/^(ai|ml|sql|cv|api|ui|ux|r|ssd|itera|hmsd|brin|ugm|ipb|pks|lkmm|tm|pdf|ds|nlp|llm)$/i.test(w)) {
+          return w.toUpperCase();
+        }
+        return w.charAt(0).toUpperCase() + w.slice(1);
+      })
+      .join(' ');
+  }
+
+  function inferProjectCategory(repo) {
+    const hay = `${repo.name || ''} ${repo.description || ''} ${repo.language || ''} ${(repo.topics || []).join(' ')}`.toLowerCase();
+    if (/(ai|ml|machine[- ]?learning|deep[- ]?learning|voice|assistant|llm|gemini|pytorch|tensorflow|vision|yolo|vosk|nlp|bioacoustic|neural|model)/.test(hay)) {
+      return 'Machine Learning & AI';
+    }
+    if (/(spark|pyspark|big[- ]?data|neo4j|graph|markov|monte[- ]?carlo|simula|pipeline|etl|warehouse)/.test(hay)) {
+      return 'Big Data & Simulasi';
+    }
+    if (/(astro|react|next|vue|svelte|html|css|typescript|javascript|dashboard|streamlit|web|portfolio|landing|frontend|bootstrap)/.test(hay)) {
+      return 'Web & Dashboard';
+    }
+    return 'Data Science & Statistik';
+  }
+
+  function inferProjectStack(repo) {
+    const found = [];
+    const add = (label) => {
+      if (label && !found.some((x) => x.toLowerCase() === label.toLowerCase())) {
+        found.push(label);
+      }
+    };
+    if (repo.language) add(repo.language);
+    const hay = `${repo.name || ''} ${repo.description || ''} ${(repo.topics || []).join(' ')}`.toLowerCase();
+    const checks = [
+      ['PyTorch', /\bpytorch\b/],
+      ['Scikit-Learn', /scikit|sklearn/],
+      ['LightGBM', /lightgbm/],
+      ['Gemini', /\bgemini\b/],
+      ['Voice AI', /\b(voice|vosk|kokoro|audio|speech)\b/],
+      ['Computer Vision', /\b(vision|opencv|yolo|cnn|resnet)\b/],
+      ['PySpark', /pyspark|spark/],
+      ['Neo4j', /neo4j/],
+      ['Streamlit', /streamlit/],
+      ['Astro', /\bastro\b/],
+      ['React', /\breact\b/],
+      ['TypeScript', /typescript/],
+      ['Tailwind', /tailwind/],
+      ['SQL', /\bsql\b|postgres|mysql|sqlite/],
+      ['Jupyter', /jupyter|notebook/],
+      ['Pandas', /pandas|numpy/],
+    ];
+    checks.forEach(([label, re]) => {
+      if (found.length < 4 && re.test(hay)) add(label);
+    });
+    (repo.topics || []).forEach((t) => {
+      if (found.length < 4) add(prettifySlug(t));
+    });
+    if (found.length === 0) add('GitHub');
+    return found.slice(0, 4);
+  }
+
+  function createProjectCardEl(proj) {
+    const art = document.createElement('article');
+    art.className = 'project-card card-enter';
+    art.setAttribute('data-category', proj.category);
+    art.setAttribute(
+      'data-search',
+      `${proj.title} ${proj.subtitle} ${proj.summary} ${proj.context} ${(proj.stack || []).join(' ')}`
+    );
+
+    const thumb = document.createElement('div');
+    thumb.className = 'project-thumb';
+    thumb.setAttribute('data-open-project', proj.id);
+    const img = document.createElement('img');
+    img.src = proj.cover;
+    img.alt = proj.title;
+    img.decoding = 'async';
+    thumb.appendChild(img);
+
+    const body = document.createElement('div');
+    body.className = 'project-body';
+
+    const metaTop = document.createElement('div');
+    metaTop.className = 'project-meta-top';
+    const catSpan = document.createElement('span');
+    catSpan.className = 'project-cat';
+    catSpan.textContent = proj.category;
+    const yearSpan = document.createElement('span');
+    yearSpan.className = 'project-year';
+    yearSpan.textContent = proj.year;
+    metaTop.append(catSpan, yearSpan);
+
+    const h3 = document.createElement('h3');
+    h3.className = 'project-title';
+    h3.textContent = proj.title;
+
+    const pSum = document.createElement('p');
+    pSum.className = 'project-summary';
+    pSum.textContent = proj.summary;
+
+    const stackRow = document.createElement('div');
+    stackRow.className = 'stack-row';
+    (proj.stack || []).slice(0, 4).forEach((tech) => {
+      const chip = document.createElement('span');
+      chip.className = 'stack-chip';
+      chip.textContent = tech;
+      stackRow.appendChild(chip);
+    });
+
+    const actions = document.createElement('div');
+    actions.className = 'project-actions';
+    const detailBtn = document.createElement('button');
+    detailBtn.type = 'button';
+    detailBtn.className = 'btn-detail';
+    detailBtn.setAttribute('data-open-project', proj.id);
+    detailBtn.textContent = 'Lihat Detail';
+
+    const repoLink = document.createElement('a');
+    repoLink.href = proj.repoUrl;
+    repoLink.target = '_blank';
+    repoLink.rel = 'noopener noreferrer';
+    repoLink.className = 'btn-repo';
+    const repoSpan = document.createElement('span');
+    repoSpan.textContent = 'GitHub';
+    repoLink.appendChild(repoSpan);
+
+    actions.append(detailBtn, repoLink);
+    body.append(metaTop, h3, pSum, stackRow, actions);
+    art.append(thumb, body);
+    return art;
+  }
+
+  function createCertCardEl(cert) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cert-card card-enter';
+    btn.setAttribute('data-cert-id', String(cert.id));
+    btn.setAttribute('data-category', cert.category);
+    btn.setAttribute('data-real', cert.isRealScan ? 'true' : 'false');
+    btn.setAttribute(
+      'data-search',
+      `${cert.title} ${cert.issuer} ${cert.year} ${cert.description} ${cert.badgeType}`
+    );
+
+    const box = document.createElement('div');
+    box.className = 'cert-img-box';
+    const img = document.createElement('img');
+    img.src = cert.image;
+    img.alt = cert.title;
+    img.decoding = 'async';
+    img.addEventListener('error', () => {
+      const fallback = generateAutoCertCover(cert);
+      if (fallback) {
+        cert.image = fallback;
+        img.src = fallback;
+      }
+    });
+    const pill = document.createElement('span');
+    pill.className = `cert-badge-pill ${cert.isRealScan ? 'is-real' : 'is-art'}`;
+    pill.textContent = cert.badgeType;
+    box.append(img, pill);
+
+    const body = document.createElement('div');
+    body.className = 'cert-body';
+    const meta = document.createElement('span');
+    meta.className = 'cert-meta';
+    meta.textContent = `${cert.category} (${cert.year})`;
+    const title = document.createElement('h3');
+    title.className = 'cert-title';
+    title.textContent = cert.title;
+    const issuer = document.createElement('span');
+    issuer.className = 'cert-issuer';
+    issuer.textContent = cert.issuer;
+
+    body.append(meta, title, issuer);
+    btn.append(box, body);
+    return btn;
+  }
+
+  function refreshAllDynamicCounters() {
+    const totalProjects = (DATA.projects || []).length;
+    const totalCerts = (DATA.certificates || []).length;
+
+    const projStat = document.querySelector('[data-stat-kind="projects"]');
+    if (projStat) projStat.textContent = String(totalProjects);
+    const certStat = document.querySelector('[data-stat-kind="certs"]');
+    if (certStat) certStat.textContent = String(totalCerts);
+
+    const projIntro = document.getElementById('projectsCountIntro');
+    if (projIntro) projIntro.textContent = String(totalProjects);
+    const certIntro = document.getElementById('certsCountIntro');
+    if (certIntro) certIntro.textContent = String(totalCerts);
+
+    const mobProj = document.getElementById('mobileNavProjects');
+    if (mobProj) mobProj.textContent = `Projects (${totalProjects})`;
+    const mobCert = document.getElementById('mobileNavCerts');
+    if (mobCert) mobCert.textContent = `Certificates (${totalCerts})`;
+
+    const bootStep2 = document.querySelector('[data-boot-step="2"]');
+    if (bootStep2) bootStep2.textContent = `${totalProjects} Proyek`;
+    const bootStep3 = document.querySelector('[data-boot-step="3"]');
+    if (bootStep3) bootStep3.textContent = `${totalCerts} Sertifikat`;
+
+    projFilterBtns.forEach((btn) => {
+      const cat = btn.getAttribute('data-proj-filter') || 'Semua';
+      const cnt =
+        cat === 'Semua'
+          ? totalProjects
+          : (DATA.projects || []).filter((p) => p.category === cat).length;
+      btn.textContent = `${cat} (${cnt})`;
+    });
+
+    certFilterBtns.forEach((btn) => {
+      const cat = btn.getAttribute('data-cert-filter') || 'Semua';
+      const cnt =
+        cat === 'Semua'
+          ? totalCerts
+          : cat === 'Sertifikat Asli'
+          ? (DATA.certificates || []).filter((c) => c.isRealScan).length
+          : (DATA.certificates || []).filter((c) => c.category === cat).length;
+      btn.textContent = `${cat} (${cnt})`;
+    });
+  }
+
+  async function fetchJsonCached(cacheKey, url, force = false) {
+    if (!force) {
+      try {
+        const raw = sessionStorage.getItem(cacheKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Date.now() - parsed.ts < SYNC_CACHE_TTL_MS) {
+            return parsed.data;
+          }
+        }
+      } catch {}
+    }
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    try {
+      sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data }));
+    } catch {}
+    return data;
+  }
+
+  async function syncRealtimeGithubRepos(force = false) {
+    if (!projectsGrid) return 0;
+    const repos = await fetchJsonCached(
+      'fbc-gh-repos-v1',
+      `https://api.github.com/users/${GH_USER}/repos?sort=updated&per_page=100&type=owner`,
+      force
+    );
+    if (!Array.isArray(repos)) return 0;
+
+    const existingUrls = new Set(
+      (DATA.projects || []).map((p) => String(p.repoUrl || '').replace(/\/+$/, '').toLowerCase())
+    );
+    let added = 0;
+
+    const freshRepos = repos.filter((r) => {
+      if (!r || r.fork || r.private) return false;
+      const nameLower = String(r.name || '').toLowerCase();
+      if (nameLower === GH_USER.toLowerCase()) return false;
+      const normUrl = String(r.html_url || '').replace(/\/+$/, '').toLowerCase();
+      return normUrl && !existingUrls.has(normUrl);
+    });
+
+    // Preserve most recently updated first when prepending
+    for (let i = freshRepos.length - 1; i >= 0; i--) {
+      const repo = freshRepos[i];
+      const title = prettifySlug(repo.name);
+      const category = inferProjectCategory(repo);
+      const stack = inferProjectStack(repo);
+      const year = String(repo.pushed_at || repo.updated_at || repo.created_at || '2026').slice(0, 4);
+      const descClean = String(repo.description || '').replace(/\u2014/g, '-').trim();
+      const summary =
+        descClean.length > 170
+          ? `${descClean.slice(0, 167).trim()}...`
+          : descClean || `Repositori proyek ${title} yang dikembangkan oleh Fabio Banyu Cyto di GitHub.`;
+
+      const proj = {
+        id: `gh-${String(repo.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+        title,
+        subtitle: `${repo.language || category} | Repositori GitHub Terbaru`,
+        category,
+        year,
+        context: `Repositori publik GitHub (@${GH_USER})`,
+        cover: '',
+        summary,
+        detail:
+          descClean ||
+          `Proyek ${title} tersinkronisasi secara otomatis dari akun GitHub @${GH_USER} begitu repositori baru dipublikasikan.`,
+        highlights: [
+          `Tersinkronisasi otomatis secara real-time dari repositori GitHub @${GH_USER}`,
+          `Bahasa pemrograman utama: ${repo.language || 'Multi-bahasa / Dokumentasi'}`,
+          `Pembaruan terakhir: ${String(repo.pushed_at || repo.updated_at || '').slice(0, 10) || year}`,
+        ],
+        stack,
+        repoUrl: repo.html_url,
+        liveUrl: repo.homepage && /^https?:\/\//i.test(repo.homepage) ? repo.homepage : undefined,
+      };
+      proj.cover = generateAutoProjectCover(proj);
+
+      DATA.projects.unshift(proj);
+      existingUrls.add(String(repo.html_url).replace(/\/+$/, '').toLowerCase());
+      const cardEl = createProjectCardEl(proj);
+      projectsGrid.prepend(cardEl);
+      projectCards.unshift(cardEl);
+      added++;
+    }
+
+    if (added > 0) {
+      refreshAllDynamicCounters();
+      filterProjects(false);
+    }
+    return added;
+  }
+
+  function resolveCertAssetUrl(imgRef) {
+    const val = String(imgRef || '').trim();
+    if (!val) return '';
+    if (/^(https?:\/\/|data:|\/)/i.test(val)) return val;
+    return `https://raw.githubusercontent.com/${GH_USER}/${GH_PORTFOLIO_REPO}/main/public/certificates/${encodeURIComponent(val)}`;
+  }
+
+  function inferCertCategoryFromName(text) {
+    const hay = String(text || '').toLowerCase();
+    if (/(panitia|organisasi|hmsd|ketua|sekretaris|divisi|pemandu|lkmm|kepemimpinan|pengurus|pengabdian|mengabdi|volunt|staff|koordinator)/.test(hay)) {
+      return 'Organisasi & Kepemimpinan';
+    }
+    return 'Akademik & Kompetisi';
+  }
+
+  function decodeBase64Utf8(b64) {
+    const clean = String(b64 || '').replace(/\s+/g, '');
+    const bin = atob(clean);
+    const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+
+  async function syncRealtimeCertificates(force = false) {
+    if (!certsGrid) return 0;
+
+    let manifest = null;
+    const apiManifestUrl = `https://api.github.com/repos/${GH_USER}/${GH_PORTFOLIO_REPO}/contents/public/certificates/manifest.json`;
+    const rawManifestUrl = `https://raw.githubusercontent.com/${GH_USER}/${GH_PORTFOLIO_REPO}/main/public/certificates/manifest.json?t=${Math.floor(Date.now() / 60000)}`;
+    try {
+      const apiObj = await fetchJsonCached('fbc-cert-manifest-api-v1', apiManifestUrl, force);
+      if (apiObj && apiObj.content) {
+        manifest = JSON.parse(decodeBase64Utf8(apiObj.content));
+      }
+    } catch {
+      try {
+        manifest = await fetchJsonCached('fbc-cert-manifest-v1', rawManifestUrl, force);
+      } catch {
+        try {
+          const localRes = await fetch(`/certificates/manifest.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (localRes.ok) manifest = await localRes.json();
+        } catch {}
+      }
+    }
+
+    let repoFiles = [];
+    try {
+      const files = await fetchJsonCached(
+        'fbc-cert-files-v1',
+        `https://api.github.com/repos/${GH_USER}/${GH_PORTFOLIO_REPO}/contents/public/certificates`,
+        force
+      );
+      if (Array.isArray(files)) repoFiles = files;
+    } catch {}
+
+    const legacySet = new Set(DEFAULT_LEGACY_CERT_FILES);
+    if (manifest && Array.isArray(manifest.syncedLegacyFiles)) {
+      manifest.syncedLegacyFiles.forEach((f) => legacySet.add(String(f).toLowerCase()));
+    }
+
+    const existingTitles = new Set(
+      (DATA.certificates || []).map((c) => String(c.title || '').trim().toLowerCase())
+    );
+    const existingKeys = new Set(
+      (DATA.certificates || []).map((c) => String(c.syncKey || '').toLowerCase()).filter(Boolean)
+    );
+    const manifestReferencedFiles = new Set();
+
+    let nextId = (DATA.certificates || []).reduce((m, c) => Math.max(m, Number(c.id) || 0), 0) + 1;
+    let added = 0;
+
+    const addCertificateItem = (item) => {
+      const titleKey = String(item.title || '').trim().toLowerCase();
+      const sKey = String(item.syncKey || '').toLowerCase();
+      if (!titleKey || existingTitles.has(titleKey) || (sKey && existingKeys.has(sKey))) return;
+
+      item.id = nextId++;
+      if (!item.image) {
+        item.image = generateAutoCertCover(item);
+      }
+      DATA.certificates.unshift(item);
+      existingTitles.add(titleKey);
+      if (sKey) existingKeys.add(sKey);
+
+      const cardEl = createCertCardEl(item);
+      certsGrid.prepend(cardEl);
+      certCards.unshift(cardEl);
+      added++;
+    };
+
+    // 1. Entries explicitly listed in public/certificates/manifest.json
+    if (manifest && Array.isArray(manifest.certificates)) {
+      const entries = [...manifest.certificates].reverse();
+      entries.forEach((entry) => {
+        if (!entry || !entry.title) return;
+        const rawImg = String(entry.image || '').trim();
+        if (rawImg && !rawImg.includes('/')) {
+          manifestReferencedFiles.add(rawImg.toLowerCase());
+        }
+        const rawFile = String(entry.fileUrl || entry.pdf || '').trim();
+        if (rawFile && !rawFile.includes('/')) {
+          manifestReferencedFiles.add(rawFile.toLowerCase());
+        }
+
+        const isPdfOnly = !rawImg && /\.pdf$/i.test(rawFile);
+        const resolvedImg = rawImg ? resolveCertAssetUrl(rawImg) : '';
+        const resolvedFile = rawFile ? resolveCertAssetUrl(rawFile) : '';
+
+        addCertificateItem({
+          syncKey: `manifest:${String(entry.title).toLowerCase()}`,
+          title: String(entry.title).replace(/\u2014/g, '-').trim(),
+          issuer: String(entry.issuer || 'Institut Teknologi Sumatera (ITERA)').replace(/\u2014/g, '-').trim(),
+          year: String(entry.year || new Date().getFullYear()),
+          category:
+            entry.category === 'Organisasi & Kepemimpinan'
+              ? 'Organisasi & Kepemimpinan'
+              : 'Akademik & Kompetisi',
+          image: resolvedImg,
+          fileUrl: resolvedFile,
+          isRealScan: Boolean(resolvedImg || isPdfOnly),
+          badgeType: entry.badgeType || (resolvedImg ? 'Sertifikat Asli' : isPdfOnly ? 'Sertifikat PDF' : 'Dokumentasi'),
+          description:
+            String(entry.summary || entry.description || `Dokumentasi resmi ${entry.title}.`).replace(/\u2014/g, '-').trim(),
+        });
+      });
+    }
+
+    // 2. Direct file uploads dropped into public/certificates/ on GitHub
+    const supportedFiles = repoFiles.filter((f) => {
+      if (!f || f.type !== 'file') return false;
+      const lower = String(f.name || '').toLowerCase();
+      if (!/\.(jpg|jpeg|png|webp|pdf)$/i.test(lower)) return false;
+      if (legacySet.has(lower) || manifestReferencedFiles.has(lower)) return false;
+      return true;
+    });
+
+    supportedFiles.forEach((file) => {
+      const name = String(file.name || '');
+      const yearMatch = name.match(/(20\d{2})/);
+      const year = yearMatch ? yearMatch[1] : String(new Date().getFullYear());
+      const title = prettifySlug(name);
+      const isPdf = /\.pdf$/i.test(name);
+      const rawUrl =
+        file.download_url ||
+        `https://raw.githubusercontent.com/${GH_USER}/${GH_PORTFOLIO_REPO}/main/public/certificates/${encodeURIComponent(name)}`;
+
+      addCertificateItem({
+        syncKey: `file:${name.toLowerCase()}`,
+        title,
+        issuer: 'Dokumentasi Sertifikat Fabio Banyu Cyto',
+        year,
+        category: inferCertCategoryFromName(name),
+        image: isPdf ? '' : rawUrl,
+        fileUrl: isPdf ? rawUrl : '',
+        isRealScan: true,
+        badgeType: isPdf ? 'Sertifikat PDF' : 'Sertifikat Asli',
+        description: isPdf
+          ? `Berkas sertifikat PDF (${name}) tersinkronisasi otomatis dari repositori GitHub dengan sampul ilustrasi otomatis.`
+          : `Sertifikat asli (${name}) tersinkronisasi secara real-time dari repositori GitHub.`,
+      });
+    });
+
+    if (added > 0) {
+      refreshAllDynamicCounters();
+      updateCertificatesView(false);
+    }
+    return added;
+  }
+
+  let syncInFlight = false;
+  let lastAutoSyncTs = 0;
+
+  async function runRealtimeSync(force = false) {
+    if (syncInFlight) return;
+    syncInFlight = true;
+    const syncBtns = document.querySelectorAll('.btn-sync-live');
+    if (force) syncBtns.forEach((b) => b.classList.add('is-syncing'));
+
+    try {
+      const [newRepos, newCerts] = await Promise.all([
+        syncRealtimeGithubRepos(force).catch(() => 0),
+        syncRealtimeCertificates(force).catch(() => 0),
+      ]);
+      lastAutoSyncTs = Date.now();
+
+      if (newRepos > 0 || newCerts > 0) {
+        const parts = [];
+        if (newRepos > 0) parts.push(`${newRepos} proyek GitHub baru`);
+        if (newCerts > 0) parts.push(`${newCerts} sertifikat baru`);
+        showToast(`Terbaru dimuat: ${parts.join(' & ')}`);
+      } else if (force) {
+        showToast('Portofolio sudah sinkron dengan data GitHub terbaru');
+      }
+    } finally {
+      syncInFlight = false;
+      syncBtns.forEach((b) => b.classList.remove('is-syncing'));
+    }
+  }
+
+  document.querySelectorAll('[data-sync-now]').forEach((btn) => {
+    btn.addEventListener('click', () => runRealtimeSync(true));
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - lastAutoSyncTs > SYNC_CACHE_TTL_MS) {
+      runRealtimeSync(false);
+    }
+  });
+
+  // Trigger automatic real-time sync right after initial paint
+  setTimeout(() => runRealtimeSync(false), 300);
 })();

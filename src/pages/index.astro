@@ -191,8 +191,8 @@ const clientPayload = JSON.stringify({
       <div class="mobile-drawer" id="mobileDrawer">
         <a href="#hero" data-nav-jump="hero">Home</a>
         <a href="#about" data-nav-jump="about">About</a>
-        <a href="#projects" data-nav-jump="projects">Projects ({projectsData.length})</a>
-        <a href="#certificates" data-nav-jump="certificates">Certificates ({certificatesData.length})</a>
+        <a href="#projects" data-nav-jump="projects" id="mobileNavProjects">Projects ({projectsData.length})</a>
+        <a href="#certificates" data-nav-jump="certificates" id="mobileNavCerts">Certificates ({certificatesData.length})</a>
         <a href="#contact" data-nav-jump="contact">Contact</a>
       </div>
     </header>
@@ -230,9 +230,9 @@ const clientPayload = JSON.stringify({
             </div>
 
             <div class="hero-stats-strip" aria-label="Ringkasan portofolio">
-              {profileData.stats.map((st) => (
+              {profileData.stats.map((st, idx) => (
                 <div class="stat-tile">
-                  <div class="stat-num">{st.value}</div>
+                  <div class="stat-num" data-stat-kind={idx === 0 ? 'projects' : idx === 1 ? 'certs' : ''}>{st.value}</div>
                   <div class="stat-lbl">{st.label}</div>
                 </div>
               ))}
@@ -535,17 +535,27 @@ const clientPayload = JSON.stringify({
                 <h2 class="section-title" id="projectsHeading">Projects</h2>
               </div>
               <p class="section-subtitle">
-                Daftar lengkap {projectsData.length} proyek pemodelan data, riset perkuliahan, kompetisi nasional, dan pengembangan web yang pernah saya kerjakan.
+                Daftar lengkap <span id="projectsCountIntro">{projectsData.length}</span> proyek pemodelan data, riset perkuliahan, kompetisi nasional, dan pengembangan web yang tersinkronisasi dengan GitHub.
               </p>
             </div>
-            <a
-              href={profileData.socials.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn-secondary"
-            >
-              <span>GitHub @fabiobanyu</span>
-            </a>
+            <div class="section-head-actions">
+              <button type="button" class="btn-secondary btn-sync-live" data-sync-now="projects" title="Periksa repositori GitHub terbaru sekarang">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <polyline points="1 20 1 14 7 14"></polyline>
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
+                <span>Sinkronkan</span>
+              </button>
+              <a
+                href={profileData.socials.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-secondary"
+              >
+                <span>GitHub @fabiobanyu</span>
+              </a>
+            </div>
           </div>
 
           <div class="toolbar-bar">
@@ -652,8 +662,18 @@ const clientPayload = JSON.stringify({
                 <h2 class="section-title" id="certsHeading">Certificates & Activities</h2>
               </div>
               <p class="section-subtitle">
-                Dokumentasi {certificatesData.length} sertifikat kompetisi, pelatihan, kepanitiaan, dan pengalaman organisasi selama menempuh studi.
+                Dokumentasi <span id="certsCountIntro">{certificatesData.length}</span> sertifikat kompetisi, pelatihan, kepanitiaan, dan pengalaman organisasi yang otomatis diperbarui saat ada tambahan baru.
               </p>
+            </div>
+            <div class="section-head-actions">
+              <button type="button" class="btn-secondary btn-sync-live" data-sync-now="certs" title="Periksa tambahan sertifikat terbaru sekarang">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <polyline points="1 20 1 14 7 14"></polyline>
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
+                <span>Sinkronkan</span>
+              </button>
             </div>
           </div>
 
@@ -939,9 +959,12 @@ const clientPayload = JSON.stringify({
         <div class="modal-sub" id="certModalIssuer"></div>
         <p class="modal-desc" id="certModalDesc"></p>
         <div class="modal-footer-btns">
-          <div style="display: flex; gap: 8px;">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button type="button" class="btn-secondary" id="certPrevBtn">Sebelumnya</button>
             <button type="button" class="btn-secondary" id="certNextBtn">Berikutnya</button>
+            <a id="certModalFileLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary" hidden>
+              <span>Buka Berkas</span>
+            </a>
           </div>
           <button type="button" class="btn-secondary" data-close-modal>Tutup</button>
         </div>

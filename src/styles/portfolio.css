@@ -1045,6 +1045,24 @@ a, button, input, textarea {
   flex-wrap: wrap;
 }
 
+.section-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-sync-live {
+  padding: 10px 16px;
+  font-size: 0.85rem;
+}
+.btn-sync-live svg {
+  transition: transform 0.35s ease;
+}
+.btn-sync-live.is-syncing svg {
+  animation: spinRing 0.9s linear infinite;
+}
+
 .section-title-wrap {
   display: flex;
   align-items: center;
