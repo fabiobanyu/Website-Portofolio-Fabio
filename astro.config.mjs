@@ -5,5 +5,7 @@ import react from '@astrojs/react';
 
 // https://astro.build/config
 export default defineConfig({
-  integrations: [react()]
+  integrations: [react()],
+  // Astro 7 default 'jsx' menghapus spasi antar elemen inline
+  compressHTML: true
 });
