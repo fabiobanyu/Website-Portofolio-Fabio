@@ -1198,6 +1198,7 @@
 
     document.getElementById('projModalCat').textContent = `${item.category} (${item.year})`;
     const img = document.getElementById('projModalImg');
+    img.onerror = item.fallbackCover ? () => { img.onerror = null; img.src = item.fallbackCover; } : null;
     img.src = item.cover;
     img.alt = item.title;
     document.getElementById('projModalTitle').textContent = item.title;
@@ -1896,6 +1897,8 @@
     img.src = proj.cover;
     img.alt = proj.title;
     img.decoding = 'async';
+    if (proj.fallbackCover) img.onerror = () => { img.onerror = null; img.src = proj.fallbackCover; };
+    if (/opengraph\.githubassets\.com/.test(proj.cover)) img.classList.add('is-gh-card');
     thumb.appendChild(img);
 
     const body = document.createElement('div');
@@ -2120,7 +2123,9 @@
         repoUrl: repo.html_url,
         liveUrl: repo.homepage && /^https?:\/\//i.test(repo.homepage) ? repo.homepage : undefined,
       };
-      proj.cover = generateAutoProjectCover(proj);
+      // Kartu pratinjau resmi GitHub (memakai social preview repo bila diatur); sampul otomatis hanya cadangan
+      proj.fallbackCover = generateAutoProjectCover(proj);
+      proj.cover = `https://opengraph.githubassets.com/${encodeURIComponent(String(repo.pushed_at || repo.updated_at || '1'))}/${GH_USER}/${encodeURIComponent(repo.name)}`;
 
       DATA.projects.unshift(proj);
       existingUrls.add(String(repo.html_url).replace(/\/+$/, '').toLowerCase());
