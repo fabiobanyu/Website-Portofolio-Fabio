@@ -516,7 +516,7 @@
       } else if (pct < 68) {
         bootStageText.textContent = 'Memuat 19 proyek & riset Sains Data...';
       } else if (pct < 96) {
-        bootStageText.textContent = 'Menyusun 39 sertifikat & rekam jejak...';
+        bootStageText.textContent = 'Menyusun 46 sertifikat & rekam jejak...';
       } else {
         bootStageText.textContent = 'Portofolio siap ditampilkan';
       }
