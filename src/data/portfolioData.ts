@@ -713,7 +713,7 @@ export const certificatesData: CertificateItem[] = [
     image: '/folio/cert-intro-r.webp',
     isRealScan: true,
     badgeType: 'Sertifikat Asli',
-    description: 'Sertifikat kegiatan pelatihan komputasi statistik Intro to R pada rangkaian CEO HMSD Adyatama 2026.',
+    description: 'Pemateri sesi Intro to R pada kegiatan CEO HMSD Adyatama 2026 bertema "Collaboration in Team, Professionalism in Action", 16 Mei 2026.',
   },
   {
     id: 8,
