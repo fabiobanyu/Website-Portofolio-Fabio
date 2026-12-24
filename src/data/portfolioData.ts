@@ -48,7 +48,7 @@ export const profileData = {
     'Halo, saya Fabio Banyu Cyto, mahasiswa S1 Sains Data di Institut Teknologi Sumatera (ITERA) asal Bandar Lampung. Saya berfokus pada pemodelan machine learning, computer vision, bioakustik, serta pengembangan aplikasi dan dashboard web melalui berbagai proyek riset maupun kompetisi, mulai dari deteksi citra daun Hoya bersama BRIN hingga pemodelan jutaan data perjalanan pada DataVers UGM. Di lingkungan kampus, saya aktif memimpin pengembangan akademik dan manajemen data mahasiswa sebagai Kepala Departemen Akademik dan Keprofesian HMSD Adyatama, Kepala Divisi Pusat Data Pemandu ITERA 2026, Ketua Pelaksana LKMM-TM IV ITERA 2026, serta asisten praktikum.',
   stats: [
     { value: '19', label: 'Proyek Data & Web', suffix: '' },
-    { value: '55', label: 'Sertifikat & Kegiatan', suffix: '' },
+    { value: '56', label: 'Sertifikat & Kegiatan', suffix: '' },
     { value: '11', label: 'Peran Riset & Organisasi', suffix: '' },
     { value: '2023', label: 'Angkatan Sains Data', suffix: '' },
   ],
@@ -835,6 +835,17 @@ export const certificatesData: CertificateItem[] = [
     isRealScan: true,
     badgeType: 'Sertifikat Asli',
     description: 'Peserta kompetisi debat bahasa Inggris tingkat nasional yang diselenggarakan Sekolah Mondial.',
+  },
+  {
+    id: 56,
+    title: 'Spec-Driven Development dengan Kiro',
+    issuer: 'Dicoding Indonesia',
+    category: 'Akademik & Kompetisi',
+    year: '2026',
+    image: '/folio/cert-dicoding-kiro.webp',
+    isRealScan: true,
+    badgeType: 'Sertifikat Asli',
+    description: 'Sertifikat kompetensi kelulusan kelas pengembangan aplikasi berbasis spesifikasi dengan Kiro, program AWS AI Academy 2026, 24 Desember 2026. Kode verifikasi MEPJMO97JP3V.',
   },
   {
     id: 55,
